@@ -485,6 +485,12 @@ details.guide summary{cursor:pointer;font-weight:700;min-height:44px;display:fle
 #toast.on{transform:translateX(-50%) translateY(0)}
 @media print{body *{visibility:hidden}.rcpt,.rcpt *{visibility:visible}.rcpt{position:absolute;left:0;top:0;border:0;max-width:80mm}}
 </style>
+<style>
+.login{position:fixed;inset:0;background:var(--bg);z-index:55;display:flex;align-items:center;justify-content:center;padding:16px}.login[hidden]{display:none}
+.lbox{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;max-width:380px;width:100%;box-shadow:0 10px 40px #0002}
+.lbox .ma{display:flex;justify-content:flex-end;margin-top:14px}.lerr{color:var(--redk);min-height:1.3em;margin:10px 0 0;font-weight:600}
+</style>
+<div class="login" id="login" hidden role="dialog" aria-modal="true" aria-labelledby="lgH"><form class="lbox" id="lgF"><h3 id="lgH">Sign in</h3><p class="muted" style="margin-top:0">Sign in once on this device to see the restaurant’s bills, members and plans on every device.</p><label for="lgE">Email</label><input id="lgE" type="email" autocomplete="username" required><label for="lgP" style="margin-top:8px">Password</label><input id="lgP" type="password" autocomplete="current-password" required><p class="lerr" id="lgErr" role="alert"></p><div class="ma"><button class="btn-p">Sign in</button></div></form></div>
 <div class="modal" id="modal" role="dialog" aria-modal="true"><div class="mbox" id="mbox"></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
@@ -904,7 +910,8 @@ $('#mReset').onclick=async()=>{if(await ask('Restore the menu card?','All dishes
 const SF={sName:'name',sTag:'tagline',sAddr:'address',sPhone:'phone',sGst:'gstin',sFssai:'fssai',sTables:'tables',sTaxMode:'taxMode',sTax:'taxRate',sPack:'packing',sFoot:'footer',sLoyOn:'loyOn',sLoyPct:'loyPct'};
 let setDirty=false;$('#sF').oninput=()=>setDirty=true;
 function drawSet(){if(!setDirty){for(const[id,k]of Object.entries(SF))$('#'+id).value=S.settings[k]??'';$('#sCashier').value=cashier}
- $('#storeNote').textContent=db?'Data is saved to this page’s cloud store, so every device that opens this page sees the same bills.':'Data is saved in this browser only. Download a backup regularly.'}
+ $('#storeNote').innerHTML=db?.email?`Data is saved online, so every device that signs in sees the same bills, members and plans. Signed in as <b>${esc(db.email)}</b>. <button type="button" class="btn-s" id="fbOut">Sign out</button>`:db?'Data is saved to this page’s cloud store, so every device that opens this page sees the same bills.':'Data is saved in this browser only. Download a backup regularly.'}
+$('#storeNote').onclick=async e=>{if(e.target.id!=='fbOut'||!db?.auth)return;if(!await ask('Sign out on this device?','You will need the email and password to sign in again.','Sign out'))return;await db.auth.signOut();location.reload()};
 $('#sF').onsubmit=async e=>{e.preventDefault();const s={...S.settings};for(const[id,k]of Object.entries(SF))s[k]=$('#'+id).value.trim();s.tables=Math.max(1,Math.round(num(s.tables))||12);s.taxRate=num(s.taxRate);s.packing=num(s.packing);s.loyPct=Math.min(100,Math.max(0,num(s.loyPct)));
  S.settings=s;cashier=$('#sCashier').value.trim();try{localStorage.setItem('qk-cashier',cashier)}catch(x){}setDirty=false;if(await putCfg('settings',s))toast('Settings saved')};
 $('#xOut').onclick=async()=>{const all={app:'qk-billing',v:1,at:new Date().toISOString(),menu:S.menu,settings:S.settings,notepad:S.notepad,wa:{cfg:{...WA.cfg,token:''},tpl:WA.tpl}};for(const c of COLLS)all[c]=db&&!FULL.includes(c)?await fetchRange(c,'2000-01-01','2999-12-31'):S[c];saveFile(`queens-kitchen-backup-${today()}.json`,JSON.stringify(all),'application/json')};
@@ -970,10 +977,51 @@ function idEdit(i){if(!i)return;
  $('#ieS').onclick=async()=>{const t=$('#ieT').value.trim();if(!t)return toast('Write the idea');closeM();if(await put('ideas',{...i,title:t,cat:$('#ieK').value,notes:$('#ieN').value.trim()}))toast('Idea saved')};
  $('#ieX').onclick=async()=>{closeM();if(!await ask('Delete this idea?',i.title,'Delete'))return;if(await del('ideas',i.id))toast('Idea deleted')}}
 
+/* ---------- cloud sync (Firebase) ----------
+   Paste your Firebase web app config below (Project settings -> General -> Your apps -> SDK setup -> Config).
+   Leave apiKey empty to keep data in this browser only. This config is meant to be public:
+   the database only lets signed-in staff read or write (see firestore.rules). */
+const FB_CONFIG={apiKey:'',authDomain:'',projectId:'',storageBucket:'',messagingSenderId:'',appId:''};
+const FB_V='10.14.1';
+const loadJS=src=>new Promise((res,rej)=>{const t=document.createElement('script');t.src=src;t.onload=res;t.onerror=()=>rej(new Error('Could not load '+src));document.head.appendChild(t)});
+function fbLogin(auth){return new Promise(res=>{const L=$('#login');L.hidden=false;setTimeout(()=>$('#lgE').focus(),50);
+ $('#lgF').onsubmit=async e=>{e.preventDefault();$('#lgErr').textContent='Signing in…';
+  try{const c=await auth.signInWithEmailAndPassword($('#lgE').value.trim(),$('#lgP').value);$('#lgP').value='';$('#lgErr').textContent='';L.hidden=true;res(c.user)}
+  catch(x){$('#lgErr').textContent=/invalid|wrong-password|user-not-found/.test(x.code||'')?'Wrong email or password.':x.code==='auth/network-request-failed'?'No internet connection. Try again.':x.code==='auth/too-many-requests'?'Too many tries. Wait a few minutes.':'Could not sign in: '+(x.message||x.code)}}})}
+async function fbConnect(){if(!FB_CONFIG.apiKey)return null;
+ try{if(!window.firebase?.firestore)for(const f of['app','auth','firestore'])await loadJS(`https://www.gstatic.com/firebasejs/${FB_V}/firebase-${f}-compat.js`)}
+ catch(e){setStat('err','Offline · saved on this device only');toast('No internet: working on this device only. Reload when you are back online.');return null}
+ if(!firebase.apps.length)firebase.initializeApp(FB_CONFIG);
+ const auth=firebase.auth(),fs=firebase.firestore();try{fs.settings({ignoreUndefinedProperties:true,merge:true})}catch(e){}
+ try{await fs.enablePersistence({synchronizeTabs:true})}catch(e){}
+ let user=await new Promise(r=>{const u=auth.onAuthStateChanged(x=>{u();r(x)})});
+ for(;;){if(!user)user=await fbLogin(auth);
+  try{if((await fs.doc('staff/'+user.uid).get()).exists)break}catch(e){if(e.code==='unavailable')break}
+  await auth.signOut();user=null;$('#lgErr').textContent='This login is not set up for the restaurant yet.'}
+ await fbFirstUpload(fs);return fbWrap(fs,auth,user.email)}
+async function fbFirstUpload(fs){
+ let local=null;try{local=JSON.parse(localStorage.getItem(LS)||'null')}catch(e){}if(!local)return;
+ const n=COLLS.reduce((t,c)=>t+(Array.isArray(local[c])?local[c].length:0),0);if(!n)return;
+ try{for(const c of COLLS)if(!(await fs.collection(c).limit(1).get({source:'server'})).empty)return;if((await fs.doc('config/settings').get({source:'server'})).exists)return}catch(e){return}
+ if(!await ask('Upload this device’s data?',`The online database is empty. Upload the ${n} records saved on this device (bills, members, plans and the rest) so every device sees them?`,'Upload'))return;
+ const ops=[];for(const c of COLLS)for(const r of local[c]||[])if(r&&r.id)ops.push([fs.collection(c).doc(String(r.id)),r]);
+ if(Array.isArray(local.menu))ops.push([fs.doc('config/menu'),{items:local.menu}]);
+ if(local.settings)ops.push([fs.doc('config/settings'),local.settings]);
+ if(local.notepad)ops.push([fs.doc('config/notepad'),local.notepad]);
+ toast('Uploading…');try{for(let i=0;i<ops.length;i+=400){const b=fs.batch();for(const[ref,d]of ops.slice(i,i+400))b.set(ref,JSON.parse(JSON.stringify(d)));await b.commit()}toast(`Uploaded ${ops.length} records`)}catch(e){toast('Upload stopped: '+(e.message||e.code))}}
+function fbWrap(fs,auth,email){
+ // Firestore applies writes locally at once and sends them when online; don't make the cashier wait for the server.
+ const nb=p=>{let late=false;p.catch(e=>{if(late)toast(e.code==='permission-denied'?'Not saved online: this login has no access':'Not saved online: '+(e.message||e.code))});
+  return Promise.race([p.then(()=>{},e=>{throw{code:e.code==='permission-denied'?'invalid_argument':'',message:e.message}}),new Promise(r=>setTimeout(()=>{late=true;r()},1500))])};
+ const q=x=>({where:(...a)=>q(x.where(...a)),get:()=>x.get(),onSnapshot:(cb,f)=>x.onSnapshot({includeMetadataChanges:true},cb,f)});
+ return{email,auth,
+  collection:c=>{const ref=fs.collection(c);return{...q(ref),doc:id=>{const d=ref.doc(String(id));return{set:o=>nb(d.set(JSON.parse(JSON.stringify(o)))),delete:()=>nb(d.delete())}}}},
+  doc:path=>{const d=fs.doc(path);return{set:o=>nb(d.set(JSON.parse(JSON.stringify(o)))),onSnapshot:(cb,f)=>d.onSnapshot({includeMetadataChanges:true},cb,f)}}}}
+
 /* ---------- clock, routing, cloud sync ---------- */
 const tick=()=>$('#clock').textContent=new Date().toLocaleString('en-IN',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});tick();setInterval(tick,15000);
 window.addEventListener('hashchange',route);if(cart.type!=='Dine-in')cart.pack=String(S.settings.packing||'');route();setStat('local','Saved on this device');
-(async()=>{let d=null;try{d=await window.claude?.use?.('db')}catch(e){}if(!d)return;db=d;setStat('','Connecting…');for(const c of COLLS)S[c]=[];redraw();
+(async()=>{let d=null;try{d=await window.claude?.use?.('db')}catch(e){}if(!d){try{d=await fbConnect()}catch(e){console.error(e);setStat('err','Cloud sync failed · saved on this device only')}}if(!d)return;db=d;setStat('','Connecting…');for(const c of COLLS)S[c]=[];redraw();
  let pending=COLLS.length+3;const slow=setTimeout(()=>setStat('err','Can’t reach saved data yet'),10000);
  const done=s=>{if(s&&!s.metadata.fromCache&&--pending<=0){clearTimeout(slow);setStat('db','Synced')}};
  const fail=e=>{clearTimeout(slow);setStat('err','Sync stopped · reload the page')};

@@ -60,6 +60,25 @@ The **Planner** page (next to Settings) has two parts:
 - Tap the page name at the top (e.g. **Billing ☰**) to see all pages.
 - On **Billing**, the categories and search stay at the top while you scroll. Tap dishes, then tap the red **View bill** bar to see the bill, take payment and print. **← Add dishes** (or the phone's back button) goes back to the dishes.
 
+## Same data on PC and phone (Firebase)
+
+Without this, every browser keeps its own separate data. With it, every device that signs in shares the same bills, members and plans, live.
+
+One-time setup (about 10 minutes, free):
+
+1. Go to https://console.firebase.google.com, **Add project** (you can turn Google Analytics off).
+2. **Build → Firestore Database → Create database**. Pick location **asia-south1 (Mumbai)** and **production mode**.
+3. **Firestore Database → Rules**: replace everything with the contents of `firestore.rules` from this folder, then **Publish**.
+4. **Build → Authentication → Get started → Email/Password → Enable**. Then **Users → Add user** with the restaurant's email and a strong password. Copy the new user's **User UID**.
+5. **Firestore Database → Data → Start collection** named `staff`. Use the User UID as the **Document ID**, add any field (e.g. `role` = `staff`), Save. Repeat for each extra login.
+6. **Project settings (gear) → General → Your apps → Web (</>)**, register the app, and copy the `firebaseConfig` values into `FB_CONFIG` near the bottom of `index.html`.
+
+Then open the app on each device and sign in once. The first device that signs in offers to upload the data already saved in its browser.
+
+- If the internet drops, keep billing: changes are kept on the device and sent when it is back online.
+- The config values in `index.html` are public by design; the rules only let users in `staff` read or write.
+- The free plan allows 50,000 reads a day. Each device that opens the app reads the last 120 days of bills. If you have many bills or many devices, switch the project to the **Blaze** plan and set a small budget alert; the cost for one restaurant is usually a few rupees a month.
+
 ## Printing
 
 **Save & print** shows the bill. **Print** sends it to your printer. For an 80 mm thermal printer, pick that printer in the print dialog and set the margins to *None*.
