@@ -1,24 +1,58 @@
 # The Queen's Kitchen – Billing Portal
 
-A billing system for one restaurant, all in one file (`index.html`). It needs no server, no install and no database.
+A restaurant billing system in a single file (`index.html`). It needs no server, no internet and no database.
 
-## Run it in VS Code
+## Install as an app on a Windows PC (recommended)
 
-1. Unzip this folder and open it in VS Code (**File → Open Folder…**).
-2. Install the **Live Server** extension (by Ritwick Dey) from the Extensions panel.
-3. Right-click `index.html` → **Open with Live Server**. The app opens at `http://127.0.0.1:5500`.
+1. Unzip this folder anywhere, for example to the Desktop.
+2. Double-click **`Install.bat`**.
+   - If Windows shows "Windows protected your PC", click **More info → Run anyway**.
+3. A **Queen's Kitchen Billing** icon appears on the Desktop and in the Start menu. Right-click it and choose **Pin to taskbar**.
 
-You can also just double-click `index.html` to open it in Chrome or Edge.
+The app opens in its own window with its own icon. Behind the scenes it uses Microsoft Edge, which comes with Windows. No admin rights are needed.
+
+- **Installed to:** `%LOCALAPPDATA%\QueensKitchen`. After installing, you can delete the unzipped folder.
+- **Updating:** unzip the new version and run `Install.bat` again. Your bills stay.
+- **Removing:** run `Uninstall.bat`. It removes the shortcuts but keeps your data.
 
 ## Where your data is kept
 
-- Bills, purchases, expenses, the menu and settings are saved in **this browser on this PC** (localStorage).
-- Always use the **same browser and the same address**. Data saved while opened through Live Server (`127.0.0.1:5500`) is separate from data saved when you double-click the file.
-- Clearing the browser's history or site data **deletes your bills**. Go to **Settings → Download backup** every day, and use **Restore from backup…** to bring the data back or move it to another PC.
+- Bills, purchases, expenses, the menu and settings are saved **on this PC** in `%LOCALAPPDATA%\QueensKitchen\data`. Clearing Edge's normal browsing history does not touch it.
+- It is **not** shared between PCs. Every PC that runs the app has its own separate bills.
+- Go to **Settings → Download backup** every day and keep the file on a pen drive or Google Drive. **Restore from backup…** brings the data back, or moves it to a new PC.
+
+## Loyalty program
+
+- The customer's **10-digit mobile number is their membership number**. Type it in the *Mobile / member no.* box on any bill. A new number is enrolled automatically, and a returning member's name fills in by itself.
+- Members earn **₹50 for every ₹500 spent**. Spending adds up across visits, so ₹300 today plus ₹250 next week earns ₹50. You can change the amounts in **Settings**.
+- To use the credit, click **Redeem** in the yellow member box. It comes off the bill.
+- Earnings and the new balance are printed on the bill.
+- Voiding a bill takes back what it earned and gives back what it redeemed. Credit (unpaid) bills earn only once they are marked paid.
+- The **Members** page lists everyone with visits, spend and balance. It lets you correct a balance (with a reason) and export a CSV.
+
+## WhatsApp
+
+Open the **WhatsApp** page and choose how messages go out:
+
+- **Manual (free):** after each member's bill, a green **Send on WhatsApp** button opens WhatsApp (Desktop or Web) on this PC with the message ready. The cashier presses send. This uses the restaurant's own WhatsApp number.
+- **Automatic (API):** messages go out by themselves through Meta's WhatsApp Cloud API. It needs a separate business number, an approved template for each message, and a payment method in Meta. The setup steps are on the WhatsApp page. Meta charges per message (in India, about ₹0.12 for a bill/points "Utility" message and ₹0.86 for an offer "Marketing" message, plus GST).
+
+How it works:
+- In the yellow member box, tick **Customer agrees to WhatsApp messages** once (ask them). It is remembered. Nothing is ever sent to customers who have not agreed.
+- **New member** → the "Welcome" template. **Every later bill** → the "Bill & points" template. Change which template goes out under *Automatic messages*.
+- **Templates:** write messages using fields like {name}, {total} and {balance}. **Copy for Meta** gives the text to paste into WhatsApp Manager when you create the template there. The template name and language must match.
+- **Send offer to members:** send an offer template to all members who agreed, or only to lapsed customers, members with a balance, or the top 50 spenders.
+- **Message log:** shows everything sent or failed, with the reason and a Retry button.
+- The access token is stored only on this PC and is **not** included in backups.
 
 ## Printing
 
-**Save & print** shows the bill. **Print** sends it to your printer. For an 80 mm thermal printer, choose that printer in the print dialog and set the margins to *None*. **Download** saves the bill as a small HTML file that prints as soon as you open it.
+**Save & print** shows the bill. **Print** sends it to your printer. For an 80 mm thermal printer, pick that printer in the print dialog and set the margins to *None*.
+
+## Open it in VS Code (for developers)
+
+Open this folder in VS Code, install the **Live Server** extension, then right-click `index.html` → **Open with Live Server**.
+Data saved this way is separate from the data in the installed app.
 
 ## Changing the menu
 
