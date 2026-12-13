@@ -51,8 +51,9 @@ The **Planner** page (next to Settings) has two parts:
 
 - **Ideas:** type an idea, pick a category (Menu, Offer, Marketing, Kitchen, Staff, Other) and press **Add**. Press **Plan** on an idea to give it a date; it then shows as *Planned* with that date.
 - **Planner:** a month calendar. Dots show the days that have plans (red = overdue, green = done). Click a day to see its plans and add new ones, with an optional time. Tick a plan when it is done. **Overdue** and **Coming up** (next 30 days) are listed below the calendar.
+- **Notepad:** below Ideas is a free notepad for rough notes. It saves by itself as you type ("Saved" shows the time).
 - The **Planner** tab shows a yellow number when plans are due today or overdue.
-- Ideas and plans are included in **Download backup**.
+- Ideas, plans and the notepad are included in **Download backup**.
 
 ## Printing
 
