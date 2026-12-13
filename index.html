@@ -207,7 +207,7 @@ details.guide summary{cursor:pointer;font-weight:700;min-height:44px;display:fle
 <!-- ================= MEMBERS ================= -->
 <section class="view" id="v-members"><div class="pg">
  <div class="ph"><div><h2>Members</h2><p id="mSub">Loyalty club. The mobile number is the membership number.</p></div>
-  <div class="filters"><div><label for="memQ">Search</label><input id="memQ" type="search" placeholder="Mobile or name"></div><div><label for="memS">Sort</label><select id="memS"><option value="last">Recent visit</option><option value="spend">Top spenders</option><option value="bal">Highest balance</option><option value="visits">Most visits</option></select></div><button id="memAdd" class="btn-p">+ Add member</button><button id="memCsv">Export CSV</button></div></div>
+  <div class="filters"><div><label for="memQ">Search</label><input id="memQ" type="search" placeholder="Mobile or name"></div><div><label for="memS">Sort</label><select id="memS"><option value="last">Recent visit</option><option value="spend">Top spenders</option><option value="bal">Highest balance</option><option value="visits">Most visits</option></select></div><button id="memAdd" class="btn-p">+ Add member</button><button id="memRe">Recalculate rewards</button><button id="memCsv">Export CSV</button></div></div>
  <div class="kpis" id="memK"></div>
  <div class="card scroll"><table class="stack" id="memT"></table></div>
 </div></section>
@@ -639,6 +639,13 @@ $('#memAdd').onclick=()=>{modal(`<h3>Add member</h3><label for="maPh">Mobile num
   const ex=mem(ph);if(ex&&((ex.visits||0)>0||bal(ex)!==0||ex.added))return toast(`${ph} is already a member${ex.name?' ('+ex.name+')':''}`);
   const m={...(ex||{id:'m'+ph,phone:ph,spend:0,earned:0,redeemed:0,visits:0,first:today(),ts:Date.now()}),name:name||ex?.name||'',wa,added:Date.now()};if(wa&&!ex?.wa)m.waAt=Date.now();
   closeM();if(await put('members',m))toast('Member added')}};
+$('#memRe').onclick=async()=>{if(!loyOn())return toast('Turn on the loyalty program in Settings first');const rate=num(S.settings.loyPct),plan=[];
+ for(const m of S.members){let d=0;const ch=[];for(const b of S.bills){if(b.phone!==m.phone||b.status!=='paid')continue;const e=r2(b.total*rate/100);if(e!==r2(b.loyEarn||0)){d+=e-(b.loyEarn||0);ch.push({...b,loyEarn:e})}}
+  if(!ch.length)continue;let earned=r2((m.earned||0)+d),floored=false;if(earned<(m.redeemed||0)){earned=r2(m.redeemed||0);floored=true}plan.push({m,n:{...m,earned,recalcAt:Date.now()},ch,floored})}
+ if(!plan.length)return toast(`All members already earn ${rate}% on their bills`);
+ const fl=plan.filter(x=>x.floored).length;
+ if(!await ask(`Recalculate rewards for ${plan.length} member${plan.length>1?'s':''}?`,`Every past paid bill will earn ${rate}%. Their balances change from ${inr(sum(plan,x=>bal(x.m)))} to ${inr(sum(plan,x=>bal(x.n)))} in total. Rewards already used and manual adjustments are kept.${fl?` ${fl} member${fl>1?'s have':' has'} already used more than ${rate}% gives; their balance becomes ₹0, not less.`:''} Download a backup in Settings first if you are unsure.`,'Recalculate'))return;
+ for(const x of plan){for(const b of x.ch)if(!await put('bills',b))return;if(!await put('members',x.n))return}toast(`Rewards recalculated for ${plan.length} member${plan.length>1?'s':''}`)};
 $('#memCsv').onclick=()=>saveFile(`members-${today()}.csv`,csv([['Mobile','Name','Visits','Spent','Earned','Redeemed','Balance','First visit','Last visit','WhatsApp agreed'],...memRows.map(m=>[m.phone,m.name,m.visits,m.spend,m.earned,m.redeemed,bal(m),m.first,m.last,m.wa?'Yes':'No'])]),'text/csv');
 
 /* ---------- whatsapp page ---------- */
