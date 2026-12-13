@@ -207,7 +207,7 @@ details.guide summary{cursor:pointer;font-weight:700;min-height:44px;display:fle
 <!-- ================= MEMBERS ================= -->
 <section class="view" id="v-members"><div class="pg">
  <div class="ph"><div><h2>Members</h2><p id="mSub">Loyalty club. The mobile number is the membership number.</p></div>
-  <div class="filters"><div><label for="memQ">Search</label><input id="memQ" type="search" placeholder="Mobile or name"></div><div><label for="memS">Sort</label><select id="memS"><option value="last">Recent visit</option><option value="spend">Top spenders</option><option value="bal">Highest balance</option><option value="visits">Most visits</option></select></div><button id="memCsv">Export CSV</button></div></div>
+  <div class="filters"><div><label for="memQ">Search</label><input id="memQ" type="search" placeholder="Mobile or name"></div><div><label for="memS">Sort</label><select id="memS"><option value="last">Recent visit</option><option value="spend">Top spenders</option><option value="bal">Highest balance</option><option value="visits">Most visits</option></select></div><button id="memAdd" class="btn-p">+ Add member</button><button id="memCsv">Export CSV</button></div></div>
  <div class="kpis" id="memK"></div>
  <div class="card scroll"><table class="stack" id="memT"></table></div>
 </div></section>
@@ -575,7 +575,7 @@ async function saveBill(){if(!cart.items.length)return toast('Add dishes first')
  const now=new Date(),date=ymd(now),seq=1+Math.max(0,...S.bills.filter(b=>b.date===date).map(b=>b.seq||0));
  const no=date.slice(2).replace(/-/g,'')+'-'+String(seq).padStart(3,'0');
  const b={id:no+'-'+rid().slice(-4),no,seq,date,time:`${pad(now.getHours())}:${pad(now.getMinutes())}`,ts:now.getTime(),type:cart.type,table:cart.type==='Dine-in'?cart.table:'',cust:cart.cust.trim(),phone:ph,note:cart.note.trim(),items:cart.items.map(i=>({...i})),sub:k.sub,dType:cart.dType,dVal:num(cart.disc),disc:k.disc,pack:k.pack,taxMode:k.mode,taxRate:k.rate,tax:k.tax,round:k.round,total:k.total,pay:cart.pay,parts,tender:cart.pay==='Cash'?num(cart.tender):0,status:cart.pay==='Credit'?'credit':'paid',cashier,waOk:WA.cfg.mode!=='off'&&ph?(cart.waOk??(m0?.wa||false)):undefined,loyRedeem:k.loy,loyEarn:ph&&cart.pay!=='Credit'?earnFor(m0?.spend||0,k.total):0};
- if(!await put('bills',b))return;await loyApply(b,1);const wl=waAfterBill(b,!m0);if(cart.openId)await del('open',cart.openId);resetCart();showReceipt(b,true,wl)}
+ if(!await put('bills',b))return;await loyApply(b,1);const wl=waAfterBill(b,!m0||!(m0.visits>0));if(cart.openId)await del('open',cart.openId);resetCart();showReceipt(b,true,wl)}
 document.addEventListener('keydown',e=>{if(view!=='billing'||$('#modal').classList.contains('on'))return;if(e.key==='/'&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();$('#q').focus()}if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();saveBill()}});
 
 /* ---------- receipts, KOT, dialogs, files ---------- */
@@ -618,7 +618,7 @@ $('#bCsv').onclick=()=>saveFile(`bills-${$('#bDate').value}.csv`,csv([['Bill','D
 
 /* ---------- members ---------- */
 ['#memQ','#memS'].forEach(i=>$(i).oninput=()=>drawMem());let memRows=[];
-function drawMem(){const q=$('#memQ').value.trim().toLowerCase(),srt=$('#memS').value;const all=S.members.filter(m=>(m.visits||0)>0||bal(m)!==0);
+function drawMem(){const q=$('#memQ').value.trim().toLowerCase(),srt=$('#memS').value;const all=S.members.filter(m=>(m.visits||0)>0||bal(m)!==0||m.added);
  memRows=all.filter(m=>!q||(m.phone+' '+(m.name||'')).toLowerCase().includes(q)).sort((a,b)=>srt==='spend'?b.spend-a.spend:srt==='bal'?bal(b)-bal(a):srt==='visits'?b.visits-a.visits:String(b.last||'').localeCompare(String(a.last||'')));
  const act=all.filter(m=>m.last&&m.last>=addD(today(),-30)).length;
  $('#mSub').textContent=loyOn()?`Loyalty club: customers earn ${inr(S.settings.loyReward)} for every ${inr(S.settings.loyStep)} spent. Their mobile number is the membership number.`:'Loyalty earning is switched off in Settings. Members are still recorded.';
@@ -636,6 +636,11 @@ $('#memT').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const m
   if(WA.cfg.mode==='manual'){waLogOpen(m.phone,t,v,'Manual');window.open(waLink(m.phone,t,v),'_blank');return}const b=$('#mmW');b.disabled=true;b.textContent='Sending…';const e=await waSend(m.phone,t,v,'Manual');b.disabled=false;b.textContent=e.status==='sent'?'Sent ✓':'Send';toast(e.status==='sent'?'WhatsApp sent':'Not sent: '+e.err)};
  $('#mmC').onclick=closeM;$('#mmS').onclick=async()=>{const amt=r2(num($('#mmAmt').value)),why=$('#mmWhy').value.trim();if(amt&&!why)return toast('Give a reason for the adjustment');
   const n={...m,name:$('#mmName').value.trim(),wa:$('#mmWa').checked};if(n.wa&&!m.wa)n.waAt=Date.now();if(amt){n.earned=r2((n.earned||0)+amt);n.adj=[...(n.adj||[]),{amt,reason:why,at:Date.now(),by:cashier}].slice(-30)}closeM();if(await put('members',n))toast('Member saved')}};
+$('#memAdd').onclick=()=>{modal(`<h3>Add member</h3><label for="maPh">Mobile number</label><input id="maPh" inputmode="tel" placeholder="10-digit mobile" data-focus><label for="maName">Name</label><input id="maName" placeholder="Customer name"><label class="waok" style="margin-top:8px"><input type="checkbox" id="maWa"> Customer agrees to WhatsApp messages</label><div class="ma"><button id="maC">Cancel</button><button id="maS" class="btn-p">Add member</button></div>`);
+ $('#maC').onclick=closeM;$('#maS').onclick=async()=>{const ph=mob($('#maPh').value),name=$('#maName').value.trim(),wa=$('#maWa').checked;if(!ph)return toast('Mobile number needs 10 digits');
+  const ex=mem(ph);if(ex&&((ex.visits||0)>0||bal(ex)!==0||ex.added))return toast(`${ph} is already a member${ex.name?' ('+ex.name+')':''}`);
+  const m={...(ex||{id:'m'+ph,phone:ph,spend:0,earned:0,redeemed:0,visits:0,first:today(),ts:Date.now()}),name:name||ex?.name||'',wa,added:Date.now()};if(wa&&!ex?.wa)m.waAt=Date.now();
+  closeM();if(await put('members',m))toast('Member added')}};
 $('#memCsv').onclick=()=>saveFile(`members-${today()}.csv`,csv([['Mobile','Name','Visits','Spent','Earned','Redeemed','Balance','First visit','Last visit','WhatsApp agreed'],...memRows.map(m=>[m.phone,m.name,m.visits,m.spend,m.earned,m.redeemed,bal(m),m.first,m.last,m.wa?'Yes':'No'])]),'text/csv');
 
 /* ---------- whatsapp page ---------- */
