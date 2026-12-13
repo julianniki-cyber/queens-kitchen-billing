@@ -24,7 +24,7 @@ The app opens in its own window with its own icon. Behind the scenes it uses Mic
 ## Loyalty program
 
 - The customer's **10-digit mobile number is their membership number**. Type it in the *Mobile / member no.* box on any bill. A new number is enrolled automatically, and a returning member's name fills in by itself.
-- Members earn **₹50 for every ₹500 spent**. Spending adds up across visits, so ₹300 today plus ₹250 next week earns ₹50. You can change the amounts in **Settings**.
+- Members earn **5% of every bill** as reward, on any amount. A ₹500 bill earns ₹25; a ₹160 bill earns ₹8. You can change the percentage in **Settings**.
 - To use the credit, click **Redeem** in the yellow member box. It comes off the bill.
 - Earnings and the new balance are printed on the bill.
 - Voiding a bill takes back what it earned and gives back what it redeemed. Credit (unpaid) bills earn only once they are marked paid.
