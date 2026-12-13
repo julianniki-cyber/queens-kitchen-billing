@@ -981,7 +981,7 @@ function idEdit(i){if(!i)return;
    Paste your Firebase web app config below (Project settings -> General -> Your apps -> SDK setup -> Config).
    Leave apiKey empty to keep data in this browser only. This config is meant to be public:
    the database only lets signed-in staff read or write (see firestore.rules). */
-const FB_CONFIG={apiKey:'',authDomain:'',projectId:'',storageBucket:'',messagingSenderId:'',appId:''};
+const FB_CONFIG={apiKey:'AIzaSyCjwZ8IXojFW7rPAfFm33kO9klbhrfi0yo',authDomain:'queens-kitchen-fd651.firebaseapp.com',projectId:'queens-kitchen-fd651',storageBucket:'queens-kitchen-fd651.firebasestorage.app',messagingSenderId:'529398297236',appId:'1:529398297236:web:6b56695d25079676b37a81'};
 const FB_V='10.14.1';
 const loadJS=src=>new Promise((res,rej)=>{const t=document.createElement('script');t.src=src;t.onload=res;t.onerror=()=>rej(new Error('Could not load '+src));document.head.appendChild(t)});
 function fbLogin(auth){return new Promise(res=>{const L=$('#login');L.hidden=false;setTimeout(()=>$('#lgE').focus(),50);
