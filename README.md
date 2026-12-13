@@ -57,6 +57,7 @@ The **Planner** page (next to Settings) has two parts:
 
 ## On a phone or tablet
 
+- **App icon:** on Android (Chrome), open the site and tap **Settings → Install app**, or the browser menu (⋮) → **Add to Home screen**. On iPhone, open it in **Safari** → **Share** → **Add to Home Screen**. The icon opens the app full-screen, and it still opens without internet.
 - Tap the page name at the top (e.g. **Billing ☰**) to see all pages.
 - On **Billing**, the categories and search stay at the top while you scroll. Tap dishes, then tap the red **View bill** bar to see the bill, take payment and print. **← Add dishes** (or the phone's back button) goes back to the dishes.
 

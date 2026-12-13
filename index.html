@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Queen's Kitchen Billing</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#141214">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Queen's Kitchen">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Great+Vibes&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -453,6 +461,7 @@ details.guide summary{cursor:pointer;font-weight:700;min-height:44px;display:fle
  <div class="card" style="margin-top:16px"><h3>Backup</h3><p class="muted" style="margin-top:0">Download everything (bills, purchases, expenses, members, ideas, plans, menu, settings) as one file, or restore from one.</p>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button id="xOut">Download backup</button><label class="btn-like" style="margin:0"><input type="file" id="xIn" accept=".json,application/json" style="display:none"><span style="display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;font-weight:600;color:var(--ink);cursor:pointer;background:var(--panel)">Restore from backup…</span></label></div>
   <p class="muted" id="storeNote" style="margin-bottom:0"></p></div>
+ <div class="card" style="margin-top:16px"><h3>App icon on this device</h3><p class="muted" id="instTxt" style="margin-top:0"></p><button type="button" id="instBtn" class="btn-p" hidden>Install app</button></div>
 </div></section>
 </main>
 
@@ -1023,6 +1032,17 @@ function fbWrap(fs,auth,email){
  return{email,auth,
   collection:c=>{const ref=fs.collection(c);return{...q(ref),doc:id=>{const d=ref.doc(String(id));return{set:o=>nb(d.set(JSON.parse(JSON.stringify(o)))),delete:()=>nb(d.delete())}}}},
   doc:path=>{const d=fs.doc(path);return{set:o=>nb(d.set(JSON.parse(JSON.stringify(o)))),onSnapshot:(cb,f)=>d.onSnapshot({includeMetadataChanges:true},cb,f)}}}}
+
+/* ---------- install as an app ---------- */
+let instEv=null;
+function instShow(){const sa=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ $('#instBtn').hidden=!instEv||sa;
+ $('#instTxt').innerHTML=sa?'You are using the installed app. ✓':location.protocol==='file:'?'Open the website link in a browser to put an app icon on a phone.':instEv?'Put a Queen’s Kitchen icon on this device’s home screen. It opens full-screen, like an app.':ios?'On iPhone or iPad: open this page in <b>Safari</b>, tap <b>Share</b> (the square with an arrow), then <b>Add to Home Screen</b>.':'Open the browser menu (⋮) and choose <b>Add to Home screen</b> or <b>Install app</b>.'}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;instShow()});
+window.addEventListener('appinstalled',()=>{instEv=null;instShow();toast('App installed')});
+$('#instBtn').onclick=async()=>{if(!instEv)return;instEv.prompt();await instEv.userChoice;instEv=null;instShow()};
+instShow();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 /* ---------- clock, routing, cloud sync ---------- */
 const tick=()=>$('#clock').textContent=new Date().toLocaleString('en-IN',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});tick();setInterval(tick,15000);
