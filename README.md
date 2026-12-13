@@ -55,6 +55,11 @@ The **Planner** page (next to Settings) has two parts:
 - The **Planner** tab shows a yellow number when plans are due today or overdue.
 - Ideas, plans and the notepad are included in **Download backup**.
 
+## On a phone or tablet
+
+- Tap the page name at the top (e.g. **Billing ☰**) to see all pages.
+- On **Billing**, the categories and search stay at the top while you scroll. Tap dishes, then tap the red **View bill** bar to see the bill, take payment and print. **← Add dishes** (or the phone's back button) goes back to the dishes.
+
 ## Printing
 
 **Save & print** shows the bill. **Print** sends it to your printer. For an 80 mm thermal printer, pick that printer in the print dialog and set the margins to *None*.
