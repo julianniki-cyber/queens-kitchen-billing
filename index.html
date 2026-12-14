@@ -581,7 +581,7 @@ const mem=p=>p?S.members.find(m=>m.phone===p):null;
 const bal=m=>m?r2((m.earned||0)-(m.redeemed||0)):0;
 const loyOn=()=>S.settings.loyOn!=='off'&&num(S.settings.loyPct)>0;
 const earnFor=(before,paid)=>loyOn()?r2(Math.max(0,paid)*num(S.settings.loyPct)/100):0;
-async function loyApply(b,sign){const ph=mob(b.phone);if(!ph)return;
+async function loyApply(b,sign){const ph=mob(b.phone);if(!ph||(sign<0&&!mem(ph)))return;
  const m={...(mem(ph)||{id:'m'+ph,phone:ph,name:'',spend:0,earned:0,redeemed:0,visits:0,first:b.date,ts:Date.now()})};
  if(sign>0&&b.cust)m.name=b.cust;if(sign>0&&typeof b.waOk==='boolean'){if(b.waOk&&!m.wa)m.waAt=Date.now();m.wa=b.waOk}const paid=b.status==='credit'?0:b.total;
  m.spend=r2((m.spend||0)+sign*paid);m.earned=r2((m.earned||0)+sign*(b.loyEarn||0));m.redeemed=r2((m.redeemed||0)+sign*(b.loyRedeem||0));m.visits=Math.max(0,(m.visits||0)+sign);if(sign>0)m.last=b.date;
@@ -754,10 +754,11 @@ $('#memT').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const m
  ${(m.adj||[]).length?`<h3 style="margin-top:12px">Manual adjustments</h3><table>${m.adj.slice().reverse().map(a=>`<tr><td>${esc(new Date(a.at).toLocaleDateString('en-IN'))}</td><td>${esc(a.reason)}</td><td class="r nw">${a.amt>0?'+':''}${inr(a.amt)}</td></tr>`).join('')}</table>`:''}
  ${WA.cfg.mode!=='off'?`<h3 style="margin-top:12px">Send WhatsApp</h3><div style="display:flex;gap:8px"><select id="mmT">${WA.tpl.map(t=>`<option value="${esc(t.id)}">${esc(t.label)}</option>`).join('')}</select><button id="mmW" class="btn-wa" style="flex:none">Send</button></div>`:''}
  <h3 style="margin-top:12px">Adjust balance</h3><div class="row2"><div><label for="mmAmt">Amount (₹, use − to reduce)</label><input id="mmAmt" inputmode="decimal" placeholder="e.g. 50 or -50"></div><div><label for="mmWhy">Reason</label><input id="mmWhy" placeholder="e.g. Birthday bonus"></div></div>
- <div class="ma"><button id="mmC">Cancel</button><button id="mmS" class="btn-p">Save</button></div>`);
+ <div class="ma"><button id="mmX" style="margin-inline-end:auto;color:var(--redk)">Delete member</button><button id="mmC">Cancel</button><button id="mmS" class="btn-p">Save</button></div>`);
  if($('#mmW'))$('#mmW').onclick=async()=>{if(!$('#mmWa').checked)return toast('Tick that the customer agrees to WhatsApp messages first');const t=WA.tpl.find(x=>x.id===$('#mmT').value),v=waVars({...m,name:$('#mmName').value.trim()||m.name},null);if(!t)return;
   if(WA.cfg.mode==='manual'){waLogOpen(m.phone,t,v,'Manual');window.open(waLink(m.phone,t,v),'_blank');return}const b=$('#mmW');b.disabled=true;b.textContent='Sending…';const e=await waSend(m.phone,t,v,'Manual');b.disabled=false;b.textContent=e.status==='sent'?'Sent ✓':'Send';toast(e.status==='sent'?'WhatsApp sent':'Not sent: '+e.err)};
- $('#mmC').onclick=closeM;$('#mmS').onclick=async()=>{const amt=r2(num($('#mmAmt').value)),why=$('#mmWhy').value.trim();if(amt&&!why)return toast('Give a reason for the adjustment');
+ $('#mmX').onclick=async()=>{closeM();const b=bal(m);if(!await ask(`Delete member ${m.phone}${m.name?' ('+m.name+')':''}?`,`Their membership, visits${b>0?`, and ${inr(b)} unused reward balance`:''} are removed. Their past bills stay. If they come back with the same number, they start again as a new member.`,'Delete'))return;if(await del('members',m.id))toast('Member deleted')};
+  $('#mmC').onclick=closeM;$('#mmS').onclick=async()=>{const amt=r2(num($('#mmAmt').value)),why=$('#mmWhy').value.trim();if(amt&&!why)return toast('Give a reason for the adjustment');
   const n={...m,name:$('#mmName').value.trim(),wa:$('#mmWa').checked};if(n.wa&&!m.wa)n.waAt=Date.now();if(amt){n.earned=r2((n.earned||0)+amt);n.adj=[...(n.adj||[]),{amt,reason:why,at:Date.now(),by:cashier}].slice(-30)}closeM();if(await put('members',n))toast('Member saved')}};
 $('#memAdd').onclick=()=>{modal(`<h3>Add member</h3><label for="maPh">Mobile number</label><input id="maPh" inputmode="tel" placeholder="10-digit mobile" data-focus><label for="maName">Name</label><input id="maName" placeholder="Customer name"><label class="waok" style="margin-top:8px"><input type="checkbox" id="maWa"> Customer agrees to WhatsApp messages</label><div class="ma"><button id="maC">Cancel</button><button id="maS" class="btn-p">Add member</button></div>`);
  $('#maC').onclick=closeM;$('#maS').onclick=async()=>{const ph=mob($('#maPh').value),name=$('#maName').value.trim(),wa=$('#maWa').checked;if(!ph)return toast('Mobile number needs 10 digits');
