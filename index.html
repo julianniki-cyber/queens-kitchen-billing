@@ -282,9 +282,11 @@ details.guide summary{cursor:pointer;font-weight:700;min-height:44px;display:fle
    <div class="seg" id="waMode" style="display:flex;margin-bottom:6px"><button data-v="off" style="flex:1">Off</button><button data-v="manual" style="flex:1">Manual (free)</button><button data-v="auto" style="flex:1">Automatic (API)</button></div>
    <p class="muted" id="waModeNote" style="margin:4px 0 10px;font-size:14px"></p>
    <form id="waCF" class="form" style="grid-template-columns:1fr 1fr">
-    <div class="w2"><label for="waPid">Phone number ID</label><input id="waPid" placeholder="From Meta: WhatsApp → API Setup" autocomplete="off"></div>
-    <div class="w2"><label for="waTok">Permanent access token</label><input id="waTok" type="password" placeholder="EAAG…" autocomplete="off"></div>
-    <div><label for="waVer">Graph API version</label><input id="waVer" placeholder="v21.0"></div>
+    <div class="w2"><label for="waProv">Provider</label><select id="waProv"><option value="aisensy">AiSensy</option><option value="meta">Meta Cloud API (direct)</option></select></div>
+    <div class="w2" data-prov="aisensy"><label for="waAk">AiSensy API key</label><input id="waAk" type="password" placeholder="AiSensy → Developer → API Campaign key" autocomplete="off"></div>
+    <div class="w2" data-prov="meta"><label for="waPid">Phone number ID</label><input id="waPid" placeholder="From Meta: WhatsApp → API Setup" autocomplete="off"></div>
+    <div class="w2" data-prov="meta"><label for="waTok">Permanent access token</label><input id="waTok" type="password" placeholder="EAAG…" autocomplete="off"></div>
+    <div data-prov="meta"><label for="waVer">Graph API version</label><input id="waVer" placeholder="v21.0"></div>
     <div><label for="waCc">Country code</label><input id="waCc" inputmode="numeric" placeholder="91"></div>
     <div class="frm-acts"><button class="btn-p">Save connection</button></div>
    </form>
@@ -294,7 +296,12 @@ details.guide summary{cursor:pointer;font-weight:700;min-height:44px;display:fle
    <p class="muted" style="margin-top:0;font-size:14px">Sent when a bill is saved with a member's mobile number, only if the customer agreed to WhatsApp messages (the green tick in the member box).</p>
    <div><label for="waTW">When a new member joins</label><select id="waTW"></select></div>
    <div style="margin-top:10px"><label for="waTB">After every bill of a member</label><select id="waTB"></select></div>
-   <details class="guide" style="margin-top:14px"><summary>How to set up the WhatsApp API (one time)</summary><ol>
+   <details class="guide" style="margin-top:14px"><summary>How to set up with AiSensy (one time)</summary><ol>
+    <li>In AiSensy, open <b>Manage → Template Messages</b> and create each template below: same <b>name</b>, same <b>language</b>, category as shown, and paste its <b>Copy for Meta / AiSensy</b> text as the body. Fill the sample values. Wait until it shows <b>Approved</b>.</li>
+    <li>Open <b>Campaigns → + Launch → API Campaign</b>. Name it the same as the template (e.g. <i>bill_points</i>), pick that template, and set it <b>Live</b>. Do this for each template.</li>
+    <li>Open <b>Developer → API Campaign key → Generate</b> and copy the key. Choose <b>AiSensy</b> above and paste it, then <b>Save connection</b>.</li>
+    <li>Send a test above. If it arrives, keep <b>Automatic</b> on. Make sure you have WhatsApp credits in AiSensy.</li></ol></details>
+   <details class="guide" style="margin-top:8px"><summary>How to set up directly with Meta (one time)</summary><ol>
     <li>Get a <b>new mobile number</b> for the business that is not on WhatsApp yet (or delete WhatsApp from it first).</li>
     <li>Go to <b>business.facebook.com</b> and create a Meta Business account for The Queen's Kitchen.</li>
     <li>Go to <b>developers.facebook.com</b> → My Apps → Create app → type <i>Business</i> → add the <b>WhatsApp</b> product. Add and verify the new number under WhatsApp → API Setup, then copy its <b>Phone number ID</b> here.</li>
@@ -302,19 +309,20 @@ details.guide summary{cursor:pointer;font-weight:700;min-height:44px;display:fle
     <li>In <b>WhatsApp Manager → Message templates</b>, create each template below using its <b>Copy for Meta</b> text, the same name and language. Wait for approval (usually minutes to a day).</li>
     <li>Add a payment method in WhatsApp Manager. Meta charges per delivered message (bill/points messages are usually <i>Utility</i>, offers are <i>Marketing</i>).</li>
     <li>Send a test above. If it arrives, switch to <b>Automatic</b>.</li></ol>
-    <p class="muted" style="font-size:13.5px">Prefer not to deal with Meta directly? Providers such as AiSensy, Interakt or MSG91 do this setup for you. Ask them for the Cloud API phone number ID and token.</p></details>
+</details>
   </div>
  </div>
  <div class="card" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0">Templates</h3><button id="waNew" class="btn-s">New template</button></div>
   <div class="two" style="margin-top:12px"><div class="tpls" id="waTL"></div>
    <form id="waTF" class="form" style="grid-template-columns:1fr 1fr">
     <div class="w2"><label for="tLabel">Label (for you)</label><input id="tLabel" required placeholder="e.g. Bill & points"></div>
-    <div><label for="tMeta">Template name in Meta</label><input id="tMeta" required placeholder="bill_points" autocomplete="off"></div>
+    <div><label for="tMeta">Template name</label><input id="tMeta" required placeholder="bill_points" autocomplete="off"></div>
+    <div data-prov="aisensy"><label for="tCamp">AiSensy API campaign name</label><input id="tCamp" placeholder="Same as template name" autocomplete="off"></div>
     <div><label for="tLang">Language code</label><select id="tLang"><option value="en">English (en)</option><option value="en_US">English US (en_US)</option><option value="ta">Tamil (ta)</option><option value="hi">Hindi (hi)</option></select></div>
     <div class="w2"><label for="tCat">Meta category</label><select id="tCat"><option value="UTILITY">Utility (bills, points)</option><option value="MARKETING">Marketing (offers)</option></select></div>
     <div class="w2"><label for="tBody">Message</label><textarea id="tBody" rows="5" required></textarea><small class="muted" id="tVars"></small></div>
     <div class="w2"><label>Preview</label><div class="wapv" id="tPrev"></div></div>
-    <div class="w2"><label>Copy for Meta (paste as the template body)</label><div style="display:flex;gap:8px;align-items:flex-start"><code id="tMetaTxt" style="flex:1;font-size:13px;white-space:pre-wrap;background:var(--panel2);padding:8px;border-radius:8px;border:1px solid var(--line)"></code><button type="button" id="tCopy" class="btn-s">Copy</button></div></div>
+    <div class="w2"><label>Copy for Meta / AiSensy (paste as the template body)</label><div style="display:flex;gap:8px;align-items:flex-start"><code id="tMetaTxt" style="flex:1;font-size:13px;white-space:pre-wrap;background:var(--panel2);padding:8px;border-radius:8px;border:1px solid var(--line)"></code><button type="button" id="tCopy" class="btn-s">Copy</button></div></div>
     <div class="frm-acts"><button type="button" id="tDel" class="btn-q">Delete</button><button class="btn-p">Save template</button></div>
    </form></div></div>
  <div class="card" style="margin-bottom:14px"><h3>Send offer to members</h3>
@@ -589,7 +597,7 @@ async function loyApply(b,sign){const ph=mob(b.phone);if(!ph||(sign<0&&!mem(ph))
 
 /* ---------- whatsapp core ---------- */
 const WAK='qk-wa-v1';
-const WA={cfg:{mode:'off',phoneId:'',token:'',ver:'v21.0',cc:'91',tplWelcome:'t1',tplBill:'t2',rateU:0.115,rateM:0.8631},
+const WA={cfg:{mode:'off',prov:'aisensy',akey:'',phoneId:'',token:'',ver:'v21.0',cc:'91',tplWelcome:'t1',tplBill:'t2',rateU:0.115,rateM:0.8631},
  tpl:[{id:'t1',label:'Welcome new member',meta:'welcome_member',lang:'en',cat:'UTILITY',body:"Welcome to {restaurant}, {name}! Your membership number is your mobile number. You earn {percent}% back on every bill. This bill earned Rs.{earned}. Your balance is Rs.{balance}. See you again soon."},
   {id:'t2',label:'Bill & points',meta:'bill_points',lang:'en',cat:'UTILITY',body:"Hi {name}, thank you for visiting {restaurant}. Bill {bill_no} on {date}: Rs.{total}. You earned Rs.{earned} ({percent}% back). Loyalty balance: Rs.{balance}."},
   {id:'t3',label:'Weekend offer',meta:'weekend_offer',lang:'en',cat:'MARKETING',body:"Hi {name}, this weekend at {restaurant}: Chicken Bucket Biriyani for your family. Your loyalty balance is Rs.{balance}, use it on your next bill. Call {phone_shop} to order. Reply STOP to opt out."}],log:[]};
@@ -599,12 +607,19 @@ const VARS=['name','bill_no','date','total','earned','redeemed','balance','perce
 function waVars(m,b){const s=S.settings;return{name:(m?.name||b?.cust||'Customer'),bill_no:b?.no||'-',date:fdate(b?.date||today()),total:b?String(b.total):'-',earned:String(b?.loyEarn||0),redeemed:String(b?.loyRedeem||0),balance:String(bal(m)),percent:String(num(s.loyPct)),restaurant:s.name,phone_shop:s.phone}}
 const fillT=(body,v)=>body.replace(/\{(\w+)\}/g,(x,k)=>k in v?v[k]:x);
 function metaBody(body){let i=0;const map=[];return{text:body.replace(/\{(\w+)\}/g,(x,k)=>VARS.includes(k)?(map.push(k),'{{'+(++i)+'}}'):x),map}}
-async function waApi(to,t,vars){const c=WA.cfg;if(!c.phoneId||!c.token)throw new Error('Add the Phone number ID and access token on the WhatsApp page');
+async function waAiSensy(to,t,vars){const c=WA.cfg;if(!c.akey)throw new Error('Add the AiSensy API key on the WhatsApp page');
+ const{map}=metaBody(t.body||'');const body={apiKey:c.akey,campaignName:t.camp||t.meta,destination:'+'+(c.cc||'91')+to,userName:String(vars.name||'Customer').slice(0,250),
+  templateParams:map.map(k=>String(vars[k]??'').replace(/\s+/g,' ').trim()||'-'),source:'Queens Kitchen Billing',media:{},buttons:[],carouselCards:[],location:{},attributes:{}};
+ let r;try{r=await fetch('https://backend.aisensy.com/campaign/t1/api/v2',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}catch(e){throw new Error('Could not reach AiSensy. Check the internet connection.')}
+ let j={};try{j=await r.json()}catch(e){}
+ if(!r.ok||!(j.success===true||j.success==='true')){const m=j.errorMessage||j.message||('AiSensy error '+r.status);throw new Error(/unauthori/i.test(m)?'AiSensy API key is wrong':/doesn.t exist/i.test(m)?`No AiSensy API campaign named "${body.campaignName}"`:/not live/i.test(m)?`AiSensy campaign "${body.campaignName}" is not Live`:/params does not match/i.test(m)?`The "${t.label}" text here does not match the approved template in AiSensy`:/credit/i.test(m)?'Not enough WhatsApp credits in AiSensy':m)}
+ return j.submitted_message_id||'sent'}
+async function waApi(to,t,vars){const c=WA.cfg;if(c.prov==='aisensy')return waAiSensy(to,t,vars);if(!c.phoneId||!c.token)throw new Error('Add the Phone number ID and access token on the WhatsApp page');
  const{map}=metaBody(t.body||'');const tpl={name:t.meta,language:{code:t.lang||'en'}};
  if(map.length)tpl.components=[{type:'body',parameters:map.map(k=>({type:'text',text:String(vars[k]??'').replace(/\s+/g,' ').trim()||'-'}))}];
  const url=`https://graph.facebook.com/${encodeURIComponent(c.ver||'v21.0')}/${encodeURIComponent(c.phoneId)}/messages`,toN=(c.cc||'91')+to;
  let r;try{r=await fetch(url,{method:'POST',headers:{Authorization:'Bearer '+c.token,'Content-Type':'application/json'},body:JSON.stringify({messaging_product:'whatsapp',to:toN,type:'template',template:tpl})})}
- catch(e){try{r=await fetch(url,{method:'POST',body:new URLSearchParams({access_token:c.token,messaging_product:'whatsapp',to:toN,type:'template',template:JSON.stringify(tpl)})})}catch(e2){throw new Error(db?'Automatic sending works only in the installed PC app':'Could not reach WhatsApp. Check the internet connection.')}}
+ catch(e){try{r=await fetch(url,{method:'POST',body:new URLSearchParams({access_token:c.token,messaging_product:'whatsapp',to:toN,type:'template',template:JSON.stringify(tpl)})})}catch(e2){throw new Error('Could not reach WhatsApp. Check the internet connection.')}}
  let j={};try{j=await r.json()}catch(e){}
  if(!r.ok||j.error)throw new Error(j.error?.error_user_msg||j.error?.message||('WhatsApp error '+r.status));
  return j.messages?.[0]?.id||'sent'}
@@ -779,16 +794,17 @@ let tEdit=null,waRun=null;
 const tplOpts=(sel,none)=>(none?`<option value="">${none}</option>`:'')+WA.tpl.map(t=>`<option value="${esc(t.id)}" ${t.id===sel?'selected':''}>${esc(t.label)}</option>`).join('');
 function waAud(a){let l=S.members.filter(m=>m.wa);if(a==='lapsed')l=l.filter(m=>!m.last||m.last<addD(today(),-30));if(a==='bal')l=l.filter(m=>bal(m)>0);if(a==='top')l=l.sort((x,y)=>y.spend-x.spend).slice(0,50);return l}
 function drawWA(){const c=WA.cfg;$$('#waMode button').forEach(b=>b.classList.toggle('on',b.dataset.v===c.mode));
- $('#waModeNote').textContent=c.mode==='auto'?(db?'Automatic sending needs the installed PC app. In this online page messages cannot reach WhatsApp.':'Messages go out by themselves through the WhatsApp Cloud API. Meta charges per message.'):c.mode==='manual'?'After each bill a green "Send on WhatsApp" button opens WhatsApp with the message ready. The cashier presses send. Free, uses the restaurant’s own WhatsApp.':'No WhatsApp messages are sent.';
+ $('#waModeNote').textContent=c.mode==='auto'?(c.prov==='aisensy'?'Bills go out by themselves through AiSensy as soon as they are saved. AiSensy charges per message.':'Messages go out by themselves through the WhatsApp Cloud API. Meta charges per message.'):c.mode==='manual'?'After each bill a green "Send on WhatsApp" button opens WhatsApp with the message ready. The cashier presses send. Free, uses the restaurant’s own WhatsApp.':'No WhatsApp messages are sent.';
  $('#waCF').style.display=c.mode==='auto'?'':'none';$('#waTest').parentElement.style.display=c.mode==='auto'?'':'none';
- for(const[id,k]of[['waPid','phoneId'],['waVer','ver'],['waCc','cc']])if(document.activeElement!==$('#'+id))$('#'+id).value=c[k]||'';if(document.activeElement!==$('#waTok'))$('#waTok').value=c.token||'';
+ for(const[id,k]of[['waPid','phoneId'],['waVer','ver'],['waCc','cc'],['waTok','token'],['waAk','akey']])if(document.activeElement!==$('#'+id))$('#'+id).value=c[k]||'';if(document.activeElement!==$('#waProv'))$('#waProv').value=c.prov||'aisensy';waProvShow();
+ const tb=WA.tpl.find(x=>x.id===c.tplBill);$('#waTest').textContent=c.prov==='aisensy'?`Send test (${tb?tb.label:'pick a bill template'})`:'Send test (hello_world)';
  $('#waTW').innerHTML=tplOpts(c.tplWelcome,'Don’t send');$('#waTB').innerHTML=tplOpts(c.tplBill,'Don’t send');$('#waCT').innerHTML=tplOpts($('#waCT').value||'t3');
  const agreed=S.members.filter(m=>m.wa).length,d30=Date.now()-30*864e5,L30=WA.log.filter(e=>e.at>d30);
  $('#waK').innerHTML=`<div class="kpi hot" style="background:#1fa855;border-color:#1fa855"><span style="color:#dbf7e6">Members who agreed</span><b>${agreed}</b><small style="color:#dbf7e6">of ${S.members.length} members</small></div><div class="kpi"><span>Sent, last 30 days</span><b>${L30.filter(e=>e.status==='sent'||e.status==='opened').length}</b></div><div class="kpi"><span>Failed, last 30 days</span><b style="color:${L30.some(e=>e.status==='failed')?'var(--redk)':'inherit'}">${L30.filter(e=>e.status==='failed').length}</b></div>`;
  $('#waTL').innerHTML=WA.tpl.map(t=>`<button data-t="${esc(t.id)}" class="${tEdit?.id===t.id?'on':''}"><span><b>${esc(t.label)}</b><br><small class="muted">${esc(t.meta)} · ${esc(t.lang)} · ${t.cat==='MARKETING'?'Marketing':'Utility'}</small></span><span class="muted" style="font-size:13px">${[c.tplWelcome===t.id?'New member':'',c.tplBill===t.id?'Every bill':''].filter(Boolean).join(' · ')}</span></button>`).join('')||'<p class="muted">No templates yet.</p>';
  if(!tEdit&&WA.tpl[0])tLoad(WA.tpl[0]);tPrev();waAudNote();
  $('#waLT').innerHTML=`<thead><tr><th>Time</th><th>To</th><th>Template</th><th>Why</th><th>Status</th><th></th></tr></thead><tbody>${WA.log.slice().reverse().slice(0,100).map(e=>`<tr><td class="nw">${esc(new Date(e.at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))}</td><td class="nw">${esc(e.to)}<br><small class="muted">${esc(e.name||'')}</small></td><td>${esc(e.tpl)}</td><td>${esc(e.trig)}</td><td>${e.status==='sent'?'<span class="tag ok">Sent</span>':e.status==='opened'?'<span class="tag">Opened in WhatsApp</span>':e.status==='sending'?'<span class="tag">Sending…</span>':`<span class="tag void">Failed</span><br><small class="muted">${esc(e.err||'')}</small>`}</td><td class="r">${e.status==='failed'&&WA.cfg.mode==='auto'?`<button class="btn-s" data-retry="${esc(e.id)}">Retry</button>`:''}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">No messages yet.</td></tr>'}</tbody>`}
-function tLoad(t){tEdit=t;$('#tLabel').value=t?.label||'';$('#tMeta').value=t?.meta||'';$('#tLang').value=t?.lang||'en';$('#tCat').value=t?.cat||'UTILITY';$('#tBody').value=t?.body||'';$('#tDel').style.visibility=t?'visible':'hidden'}
+function tLoad(t){tEdit=t;$('#tLabel').value=t?.label||'';$('#tMeta').value=t?.meta||'';$('#tCamp').value=t?.camp||'';$('#tLang').value=t?.lang||'en';$('#tCat').value=t?.cat||'UTILITY';$('#tBody').value=t?.body||'';$('#tDel').style.visibility=t?'visible':'hidden'}
 function tPrev(){const b=$('#tBody').value,sample={name:'Ravi',bill_no:'261213-004',date:fdate(today()),total:'500',earned:'25',redeemed:'0',balance:'40',percent:String(num(S.settings.loyPct)),restaurant:S.settings.name,phone_shop:S.settings.phone};
  $('#tPrev').textContent=fillT(b,sample)||'…';const mb=metaBody(b);$('#tMetaTxt').textContent=mb.text;
  const bad=[...b.matchAll(/\{(\w+)\}/g)].map(x=>x[1]).filter(k=>!VARS.includes(k));
@@ -796,16 +812,19 @@ function tPrev(){const b=$('#tBody').value,sample={name:'Ravi',bill_no:'261213-0
 function waAudNote(){const t=WA.tpl.find(x=>x.id===$('#waCT').value),n=waAud($('#waCA').value).length,rate=t?.cat==='MARKETING'?num(WA.cfg.rateM):num(WA.cfg.rateU);
  $('#waCN').textContent=WA.cfg.mode==='off'?'Turn on WhatsApp above to send.':`${n} member${n===1?'':'s'} will get this.`+(WA.cfg.mode==='auto'&&n?` Estimated Meta charge about ${inr(Math.ceil(n*rate*1.18))} incl. GST.`:'')+(WA.cfg.mode==='manual'&&n?' WhatsApp opens once per member; press send each time.':'')}
 $('#waMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;WA.cfg.mode=b.dataset.v;waSave();drawWA();toast(b.dataset.v==='off'?'WhatsApp off':b.dataset.v==='auto'?'Automatic sending on':'Manual sending on')};
-$('#waCF').onsubmit=e=>{e.preventDefault();Object.assign(WA.cfg,{phoneId:$('#waPid').value.trim(),token:$('#waTok').value.trim(),ver:$('#waVer').value.trim()||'v21.0',cc:($('#waCc').value.replace(/\D/g,'')||'91')});waSave();toast('Connection saved on this PC')};
+function waProvShow(){const pv=$('#waProv').value;$$('#v-whatsapp [data-prov]').forEach(x=>x.style.display=x.dataset.prov===pv?'':'none')}
+$('#waProv').onchange=waProvShow;
+$('#waCF').onsubmit=e=>{e.preventDefault();Object.assign(WA.cfg,{prov:$('#waProv').value,akey:$('#waAk').value.trim(),phoneId:$('#waPid').value.trim(),token:$('#waTok').value.trim(),ver:$('#waVer').value.trim()||'v21.0',cc:($('#waCc').value.replace(/\D/g,'')||'91')});waSave();drawWA();toast('Connection saved on this device')};
 $('#waTest').onclick=async()=>{const p=mob($('#waTestTo').value);if(!p)return toast('Enter a 10-digit mobile number');const b=$('#waTest');b.disabled=true;b.textContent='Sending…';
- const e=await waSend(p,{id:'test',label:'Test (hello_world)',meta:'hello_world',lang:'en_US',body:''},{name:'Test'},'Test');b.disabled=false;b.textContent='Send test (hello_world)';toast(e.status==='sent'?'Test sent. Check WhatsApp on that phone.':'Test failed: '+e.err)};
+ let tt={id:'test',label:'Test (hello_world)',meta:'hello_world',lang:'en_US',body:''},tv={name:'Test'};if(WA.cfg.prov==='aisensy'){tt=WA.tpl.find(x=>x.id===WA.cfg.tplBill);if(!tt){b.disabled=false;drawWA();return toast('Choose a template under "After every bill of a member" first')}tv={name:'Test',bill_no:'TEST-001',date:fdate(today()),total:'500',earned:String(r2(500*num(S.settings.loyPct)/100)),redeemed:'0',balance:'40',percent:String(num(S.settings.loyPct)),restaurant:S.settings.name,phone_shop:S.settings.phone}}
+ const e=await waSend(p,tt,tv,'Test');b.disabled=false;drawWA();toast(e.status==='sent'?'Test sent. Check WhatsApp on that phone.':'Test failed: '+e.err)};
 $('#waTW').onchange=e=>{WA.cfg.tplWelcome=e.target.value;waSave();drawWA()};$('#waTB').onchange=e=>{WA.cfg.tplBill=e.target.value;waSave();drawWA()};
 $('#waTL').onclick=e=>{const b=e.target.closest('[data-t]');if(b){tLoad(WA.tpl.find(t=>t.id===b.dataset.t));drawWA()}};
 $('#waNew').onclick=()=>{tLoad(null);tEdit=null;$('#tBody').value='Hi {name}, ';tPrev();$('#tLabel').focus();$$('#waTL button').forEach(b=>b.classList.remove('on'))};
 $('#tBody').oninput=tPrev;
 $('#tCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#tMetaTxt').textContent);toast('Copied. Paste it in WhatsApp Manager.')}catch(e){toast('Select the text and copy it by hand')}};
-$('#waTF').onsubmit=e=>{e.preventDefault();const meta=$('#tMeta').value.trim().toLowerCase().replace(/[^a-z0-9_]/g,'_');if(!meta)return toast('Give the Meta template name');
- const t={id:tEdit?.id||'t'+rid(),label:$('#tLabel').value.trim(),meta,lang:$('#tLang').value,cat:$('#tCat').value,body:$('#tBody').value.trim()};const i=WA.tpl.findIndex(x=>x.id===t.id);i>=0?WA.tpl[i]=t:WA.tpl.push(t);tEdit=t;waSave();drawWA();toast('Template saved')};
+$('#waTF').onsubmit=e=>{e.preventDefault();const meta=$('#tMeta').value.trim().toLowerCase().replace(/[^a-z0-9_]/g,'_');if(!meta)return toast('Give the template name');
+ const t={id:tEdit?.id||'t'+rid(),label:$('#tLabel').value.trim(),meta,camp:$('#tCamp').value.trim(),lang:$('#tLang').value,cat:$('#tCat').value,body:$('#tBody').value.trim()};const i=WA.tpl.findIndex(x=>x.id===t.id);i>=0?WA.tpl[i]=t:WA.tpl.push(t);tEdit=t;waSave();drawWA();toast('Template saved')};
 $('#tDel').onclick=async()=>{if(!tEdit||!await ask('Delete this template?',tEdit.label,'Delete'))return;WA.tpl=WA.tpl.filter(t=>t.id!==tEdit.id);if(WA.cfg.tplWelcome===tEdit.id)WA.cfg.tplWelcome='';if(WA.cfg.tplBill===tEdit.id)WA.cfg.tplBill='';tEdit=null;waSave();drawWA()};
 ['#waCT','#waCA'].forEach(i=>$(i).onchange=waAudNote);
 $('#waLC').onclick=async()=>{if(WA.log.length&&await ask('Clear the message log?','Only the list here is cleared. Sent messages are not affected.','Clear')){WA.log=[];waSave();drawWA()}};

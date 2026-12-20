@@ -35,7 +35,7 @@ The app opens in its own window with its own icon. Behind the scenes it uses Mic
 Open the **WhatsApp** page and choose how messages go out:
 
 - **Manual (free):** after each member's bill, a green **Send on WhatsApp** button opens WhatsApp (Desktop or Web) on this PC with the message ready. The cashier presses send. This uses the restaurant's own WhatsApp number.
-- **Automatic (API):** messages go out by themselves through Meta's WhatsApp Cloud API. It needs a separate business number, an approved template for each message, and a payment method in Meta. The setup steps are on the WhatsApp page. Meta charges per message (in India, about ₹0.12 for a bill/points "Utility" message and ₹0.86 for an offer "Marketing" message, plus GST).
+- **Automatic (API):** messages go out by themselves as soon as a bill is saved, through **AiSensy** (enter your AiSensy API key) or directly through Meta's WhatsApp Cloud API. With AiSensy: create each template in AiSensy with the app's **Copy for Meta / AiSensy** text, create an **API Campaign** with the same name for each one and set it **Live**, then paste the key from **Developer → API Campaign key**. The steps are on the WhatsApp page. Charges are per message.
 
 How it works:
 - In the yellow member box, tick **Customer agrees to WhatsApp messages** once (ask them). It is remembered. Nothing is ever sent to customers who have not agreed.
