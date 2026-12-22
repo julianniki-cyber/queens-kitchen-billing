@@ -320,6 +320,7 @@ details.guide summary{cursor:pointer;font-weight:700;min-height:44px;display:fle
     <div data-prov="aisensy"><label for="tCamp">AiSensy API campaign name</label><input id="tCamp" placeholder="Same as template name" autocomplete="off"></div>
     <div><label for="tLang">Language code</label><select id="tLang"><option value="en">English (en)</option><option value="en_US">English US (en_US)</option><option value="ta">Tamil (ta)</option><option value="hi">Hindi (hi)</option></select></div>
     <div class="w2"><label for="tCat">Meta category</label><select id="tCat"><option value="UTILITY">Utility (bills, points)</option><option value="MARKETING">Marketing (offers)</option></select></div>
+    <div class="w2"><label class="waok"><input type="checkbox" id="tImg"> Image header: attach the bill picture</label><small class="muted" id="tImgNote" hidden>When you create this template in AiSensy, choose <b>Header: Image</b> and upload any sample picture. The real bill picture is attached to each message.</small></div>
     <div class="w2"><label for="tBody">Message</label><textarea id="tBody" rows="5" required></textarea><small class="muted" id="tVars"></small></div>
     <div class="w2"><label>Preview</label><div class="wapv" id="tPrev"></div></div>
     <div class="w2"><label>Copy for Meta / AiSensy (paste as the template body)</label><div style="display:flex;gap:8px;align-items:flex-start"><code id="tMetaTxt" style="flex:1;font-size:13px;white-space:pre-wrap;background:var(--panel2);padding:8px;border-radius:8px;border:1px solid var(--line)"></code><button type="button" id="tCopy" class="btn-s">Copy</button></div></div>
@@ -600,23 +601,27 @@ const WAK='qk-wa-v1';
 const WA={cfg:{mode:'off',prov:'aisensy',akey:'',phoneId:'',token:'',ver:'v21.0',cc:'91',tplWelcome:'t1',tplBill:'t2',rateU:0.115,rateM:0.8631},
  tpl:[{id:'t1',label:'Welcome new member',meta:'welcome_member',lang:'en',cat:'UTILITY',body:"Welcome to {restaurant}, {name}! Your membership number is your mobile number. You earn {percent}% back on every bill. This bill earned Rs.{earned}. Your balance is Rs.{balance}. See you again soon."},
   {id:'t2',label:'Bill & points',meta:'bill_points',lang:'en',cat:'UTILITY',body:"Hi {name}, thank you for visiting {restaurant}. Bill {bill_no} on {date}: Rs.{total}. You earned Rs.{earned} ({percent}% back). Loyalty balance: Rs.{balance}."},
-  {id:'t3',label:'Weekend offer',meta:'weekend_offer',lang:'en',cat:'MARKETING',body:"Hi {name}, this weekend at {restaurant}: Chicken Bucket Biriyani for your family. Your loyalty balance is Rs.{balance}, use it on your next bill. Call {phone_shop} to order. Reply STOP to opt out."}],log:[]};
+  {id:'t3',label:'Weekend offer',meta:'weekend_offer',lang:'en',cat:'MARKETING',body:"Hi {name}, this weekend at {restaurant}: Chicken Bucket Biriyani for your family. Your loyalty balance is Rs.{balance}, use it on your next bill. Call {phone_shop} to order. Reply STOP to opt out."},
+  {id:'t4',label:'Bill with picture',meta:'bill_image',lang:'en',cat:'UTILITY',img:true,body:"Hi {name}, thank you for visiting The Queen's Kitchen today. We hope you enjoyed your meal. Your bill number {bill_no} on {date} for Rs.{total} is attached to this message. As a member you get 5% back on every bill, so you earned Rs.{earned} on this visit. Your loyalty balance is now Rs.{balance}, which you can use on your next bill. See you again soon!"}],log:[]};
 try{const j=JSON.parse(localStorage.getItem(WAK)||'null');if(j){Object.assign(WA.cfg,j.cfg||{});if(Array.isArray(j.tpl))WA.tpl=j.tpl.map(t=>t.body==="Welcome to {restaurant}, {name}! Your membership number is your mobile number. You earn Rs.{reward} for every Rs.{step} you spend. This bill earned Rs.{earned}. Your balance is Rs.{balance}. See you again soon."?{...t,body:"Welcome to {restaurant}, {name}! Your membership number is your mobile number. You earn {percent}% back on every bill. This bill earned Rs.{earned}. Your balance is Rs.{balance}. See you again soon."}:t.body==="Hi {name}, thank you for visiting {restaurant}. Bill {bill_no} on {date}: Rs.{total}. Points earned: Rs.{earned}. Loyalty balance: Rs.{balance}. Spend Rs.{to_next} more to earn the next Rs.{reward}."?{...t,body:"Hi {name}, thank you for visiting {restaurant}. Bill {bill_no} on {date}: Rs.{total}. You earned Rs.{earned} ({percent}% back). Loyalty balance: Rs.{balance}."}:t);if(Array.isArray(j.log))WA.log=j.log}}catch(e){}
+if(!WA.cfg.t4Added){if(!WA.tpl.some(t=>t.id==='t4'))WA.tpl.push({id:'t4',label:'Bill with picture',meta:'bill_image',lang:'en',cat:'UTILITY',img:true,body:"Hi {name}, thank you for visiting The Queen's Kitchen today. We hope you enjoyed your meal. Your bill number {bill_no} on {date} for Rs.{total} is attached to this message. As a member you get 5% back on every bill, so you earned Rs.{earned} on this visit. Your loyalty balance is now Rs.{balance}, which you can use on your next bill. See you again soon!"});WA.cfg.t4Added=true}
 const waSave=()=>{WA.log=WA.log.slice(-500);try{localStorage.setItem(WAK,JSON.stringify(WA))}catch(e){toast('Could not save WhatsApp settings on this device')}};
 const VARS=['name','bill_no','date','total','earned','redeemed','balance','percent','restaurant','phone_shop'];
 function waVars(m,b){const s=S.settings;return{name:(m?.name||b?.cust||'Customer'),bill_no:b?.no||'-',date:fdate(b?.date||today()),total:b?String(b.total):'-',earned:String(b?.loyEarn||0),redeemed:String(b?.loyRedeem||0),balance:String(bal(m)),percent:String(num(s.loyPct)),restaurant:s.name,phone_shop:s.phone}}
 const fillT=(body,v)=>body.replace(/\{(\w+)\}/g,(x,k)=>k in v?v[k]:x);
 function metaBody(body){let i=0;const map=[];return{text:body.replace(/\{(\w+)\}/g,(x,k)=>VARS.includes(k)?(map.push(k),'{{'+(++i)+'}}'):x),map}}
-async function waAiSensy(to,t,vars){const c=WA.cfg;if(!c.akey)throw new Error('Add the AiSensy API key on the WhatsApp page');
+async function waAiSensy(to,t,vars,b){const c=WA.cfg;if(!c.akey)throw new Error('Add the AiSensy API key on the WhatsApp page');
  const{map}=metaBody(t.body||'');const body={apiKey:c.akey,campaignName:t.camp||t.meta,destination:'+'+(c.cc||'91')+to,userName:String(vars.name||'Customer').slice(0,250),
   templateParams:map.map(k=>String(vars[k]??'').replace(/\s+/g,' ').trim()||'-'),source:'Queens Kitchen Billing',media:{},buttons:[],carouselCards:[],location:{},attributes:{}};
+ if(t.img){if(!b)throw new Error('This template needs a bill to attach');body.media={url:await billImageUrl(b),filename:`Bill-${b.no}.jpg`}}
  let r;try{r=await fetch('https://backend.aisensy.com/campaign/t1/api/v2',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}catch(e){throw new Error('Could not reach AiSensy. Check the internet connection.')}
  let j={};try{j=await r.json()}catch(e){}
  if(!r.ok||!(j.success===true||j.success==='true')){const m=j.errorMessage||j.message||('AiSensy error '+r.status);throw new Error(/unauthori/i.test(m)?'AiSensy API key is wrong':/doesn.t exist/i.test(m)?`No AiSensy API campaign named "${body.campaignName}"`:/not live/i.test(m)?`AiSensy campaign "${body.campaignName}" is not Live`:/params does not match/i.test(m)?`The "${t.label}" text here does not match the approved template in AiSensy`:/credit/i.test(m)?'Not enough WhatsApp credits in AiSensy':m)}
  return j.submitted_message_id||'sent'}
-async function waApi(to,t,vars){const c=WA.cfg;if(c.prov==='aisensy')return waAiSensy(to,t,vars);if(!c.phoneId||!c.token)throw new Error('Add the Phone number ID and access token on the WhatsApp page');
+async function waApi(to,t,vars,b){const c=WA.cfg;if(c.prov==='aisensy')return waAiSensy(to,t,vars,b);if(!c.phoneId||!c.token)throw new Error('Add the Phone number ID and access token on the WhatsApp page');
  const{map}=metaBody(t.body||'');const tpl={name:t.meta,language:{code:t.lang||'en'}};
  if(map.length)tpl.components=[{type:'body',parameters:map.map(k=>({type:'text',text:String(vars[k]??'').replace(/\s+/g,' ').trim()||'-'}))}];
+ if(t.img){if(!b)throw new Error('This template needs a bill to attach');(tpl.components=tpl.components||[]).unshift({type:'header',parameters:[{type:'image',image:{link:await billImageUrl(b)}}]})}
  const url=`https://graph.facebook.com/${encodeURIComponent(c.ver||'v21.0')}/${encodeURIComponent(c.phoneId)}/messages`,toN=(c.cc||'91')+to;
  let r;try{r=await fetch(url,{method:'POST',headers:{Authorization:'Bearer '+c.token,'Content-Type':'application/json'},body:JSON.stringify({messaging_product:'whatsapp',to:toN,type:'template',template:tpl})})}
  catch(e){try{r=await fetch(url,{method:'POST',body:new URLSearchParams({access_token:c.token,messaging_product:'whatsapp',to:toN,type:'template',template:JSON.stringify(tpl)})})}catch(e2){throw new Error('Could not reach WhatsApp. Check the internet connection.')}}
@@ -624,13 +629,13 @@ async function waApi(to,t,vars){const c=WA.cfg;if(c.prov==='aisensy')return waAi
  if(!r.ok||j.error)throw new Error(j.error?.error_user_msg||j.error?.message||('WhatsApp error '+r.status));
  return j.messages?.[0]?.id||'sent'}
 const waLink=(ph,t,v)=>`https://wa.me/${(WA.cfg.cc||'91')+ph}?text=${encodeURIComponent(fillT(t.body,v))}`;
-async function waSend(ph,t,v,trig){const e={id:rid(),at:Date.now(),to:ph,name:v.name,tpl:t.label,tplId:t.id,trig,vars:v,status:'sending'};WA.log.push(e);waSave();if(view==='whatsapp')drawWA();
- try{e.msgId=await waApi(ph,t,v);e.status='sent'}catch(x){e.status='failed';e.err=x.message}
+async function waSend(ph,t,v,trig,b){const e={id:rid(),at:Date.now(),to:ph,name:v.name,tpl:t.label,tplId:t.id,trig,vars:v,billId:b?.id,status:'sending'};WA.log.push(e);waSave();if(view==='whatsapp')drawWA();
+ try{e.msgId=await waApi(ph,t,v,b);e.status='sent'}catch(x){e.status='failed';e.err=x.message}
  waSave();if(view==='whatsapp')drawWA();return e}
 function waLogOpen(ph,t,v,trig){WA.log.push({id:rid(),at:Date.now(),to:ph,name:v.name,tpl:t.label,tplId:t.id,trig,vars:v,status:'opened'});waSave()}
 function waAfterBill(b,isNew){const c=WA.cfg,m=mem(mob(b.phone));if(c.mode==='off'||!m||!m.wa||b.status==='void')return null;
  const t=WA.tpl.find(x=>x.id===(isNew&&c.tplWelcome?c.tplWelcome:c.tplBill));if(!t)return null;const v=waVars(m,b),trig=isNew&&c.tplWelcome?'Welcome':'Bill';
- if(c.mode==='auto'){waSend(m.phone,t,v,trig).then(e=>toast(e.status==='sent'?`WhatsApp sent to ${m.phone}`:`WhatsApp not sent: ${e.err}`));return null}
+ if(c.mode==='auto'){waSend(m.phone,t,v,trig,b).then(e=>toast(e.status==='sent'?`WhatsApp sent to ${m.phone}`:`WhatsApp not sent: ${e.err}`));return null}
  return{ph:m.phone,t,v,trig}}
 
 /* ---------- billing ---------- */
@@ -804,7 +809,7 @@ function drawWA(){const c=WA.cfg;$$('#waMode button').forEach(b=>b.classList.tog
  $('#waTL').innerHTML=WA.tpl.map(t=>`<button data-t="${esc(t.id)}" class="${tEdit?.id===t.id?'on':''}"><span><b>${esc(t.label)}</b><br><small class="muted">${esc(t.meta)} · ${esc(t.lang)} · ${t.cat==='MARKETING'?'Marketing':'Utility'}</small></span><span class="muted" style="font-size:13px">${[c.tplWelcome===t.id?'New member':'',c.tplBill===t.id?'Every bill':''].filter(Boolean).join(' · ')}</span></button>`).join('')||'<p class="muted">No templates yet.</p>';
  if(!tEdit&&WA.tpl[0])tLoad(WA.tpl[0]);tPrev();waAudNote();
  $('#waLT').innerHTML=`<thead><tr><th>Time</th><th>To</th><th>Template</th><th>Why</th><th>Status</th><th></th></tr></thead><tbody>${WA.log.slice().reverse().slice(0,100).map(e=>`<tr><td class="nw">${esc(new Date(e.at).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))}</td><td class="nw">${esc(e.to)}<br><small class="muted">${esc(e.name||'')}</small></td><td>${esc(e.tpl)}</td><td>${esc(e.trig)}</td><td>${e.status==='sent'?'<span class="tag ok">Sent</span>':e.status==='opened'?'<span class="tag">Opened in WhatsApp</span>':e.status==='sending'?'<span class="tag">Sending…</span>':`<span class="tag void">Failed</span><br><small class="muted">${esc(e.err||'')}</small>`}</td><td class="r">${e.status==='failed'&&WA.cfg.mode==='auto'?`<button class="btn-s" data-retry="${esc(e.id)}">Retry</button>`:''}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">No messages yet.</td></tr>'}</tbody>`}
-function tLoad(t){tEdit=t;$('#tLabel').value=t?.label||'';$('#tMeta').value=t?.meta||'';$('#tCamp').value=t?.camp||'';$('#tLang').value=t?.lang||'en';$('#tCat').value=t?.cat||'UTILITY';$('#tBody').value=t?.body||'';$('#tDel').style.visibility=t?'visible':'hidden'}
+function tLoad(t){tEdit=t;$('#tLabel').value=t?.label||'';$('#tMeta').value=t?.meta||'';$('#tCamp').value=t?.camp||'';$('#tImg').checked=!!t?.img;$('#tImgNote').hidden=!t?.img;$('#tLang').value=t?.lang||'en';$('#tCat').value=t?.cat||'UTILITY';$('#tBody').value=t?.body||'';$('#tDel').style.visibility=t?'visible':'hidden'}
 function tPrev(){const b=$('#tBody').value,sample={name:'Ravi',bill_no:'261213-004',date:fdate(today()),total:'500',earned:'25',redeemed:'0',balance:'40',percent:String(num(S.settings.loyPct)),restaurant:S.settings.name,phone_shop:S.settings.phone};
  $('#tPrev').textContent=fillT(b,sample)||'…';const mb=metaBody(b);$('#tMetaTxt').textContent=mb.text;
  const bad=[...b.matchAll(/\{(\w+)\}/g)].map(x=>x[1]).filter(k=>!VARS.includes(k));
@@ -817,19 +822,20 @@ $('#waProv').onchange=waProvShow;
 $('#waCF').onsubmit=e=>{e.preventDefault();Object.assign(WA.cfg,{prov:$('#waProv').value,akey:$('#waAk').value.trim(),phoneId:$('#waPid').value.trim(),token:$('#waTok').value.trim(),ver:$('#waVer').value.trim()||'v21.0',cc:($('#waCc').value.replace(/\D/g,'')||'91')});waSave();drawWA();toast('Connection saved on this device')};
 $('#waTest').onclick=async()=>{const p=mob($('#waTestTo').value);if(!p)return toast('Enter a 10-digit mobile number');const b=$('#waTest');b.disabled=true;b.textContent='Sending…';
  let tt={id:'test',label:'Test (hello_world)',meta:'hello_world',lang:'en_US',body:''},tv={name:'Test'};if(WA.cfg.prov==='aisensy'){tt=WA.tpl.find(x=>x.id===WA.cfg.tplBill);if(!tt){b.disabled=false;drawWA();return toast('Choose a template under "After every bill of a member" first')}tv={name:'Test',bill_no:'TEST-001',date:fdate(today()),total:'500',earned:String(r2(500*num(S.settings.loyPct)/100)),redeemed:'0',balance:'40',percent:String(num(S.settings.loyPct)),restaurant:S.settings.name,phone_shop:S.settings.phone}}
- const e=await waSend(p,tt,tv,'Test');b.disabled=false;drawWA();toast(e.status==='sent'?'Test sent. Check WhatsApp on that phone.':'Test failed: '+e.err)};
+ const sample=tt.img?{id:'test-'+rid(),no:'TEST-001',date:today(),time:new Date().toTimeString().slice(0,5),type:'Takeaway',cust:'Test',phone:p,items:[{name:'Chicken Biryani',qty:2,price:180},{name:'Fresh Lime Soda',qty:2,price:40}],sub:440,disc:0,pack:0,taxMode:'none',tax:0,round:0,total:440,pay:'UPI',parts:{UPI:440},loyEarn:r2(440*num(S.settings.loyPct)/100)}:null;
+ const e=await waSend(p,tt,tv,'Test',sample);b.disabled=false;drawWA();toast(e.status==='sent'?'Test sent. Check WhatsApp on that phone.':'Test failed: '+e.err)};
 $('#waTW').onchange=e=>{WA.cfg.tplWelcome=e.target.value;waSave();drawWA()};$('#waTB').onchange=e=>{WA.cfg.tplBill=e.target.value;waSave();drawWA()};
 $('#waTL').onclick=e=>{const b=e.target.closest('[data-t]');if(b){tLoad(WA.tpl.find(t=>t.id===b.dataset.t));drawWA()}};
 $('#waNew').onclick=()=>{tLoad(null);tEdit=null;$('#tBody').value='Hi {name}, ';tPrev();$('#tLabel').focus();$$('#waTL button').forEach(b=>b.classList.remove('on'))};
 $('#tBody').oninput=tPrev;
 $('#tCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('#tMetaTxt').textContent);toast('Copied. Paste it in WhatsApp Manager.')}catch(e){toast('Select the text and copy it by hand')}};
 $('#waTF').onsubmit=e=>{e.preventDefault();const meta=$('#tMeta').value.trim().toLowerCase().replace(/[^a-z0-9_]/g,'_');if(!meta)return toast('Give the template name');
- const t={id:tEdit?.id||'t'+rid(),label:$('#tLabel').value.trim(),meta,camp:$('#tCamp').value.trim(),lang:$('#tLang').value,cat:$('#tCat').value,body:$('#tBody').value.trim()};const i=WA.tpl.findIndex(x=>x.id===t.id);i>=0?WA.tpl[i]=t:WA.tpl.push(t);tEdit=t;waSave();drawWA();toast('Template saved')};
+ const t={id:tEdit?.id||'t'+rid(),label:$('#tLabel').value.trim(),meta,camp:$('#tCamp').value.trim(),img:$('#tImg').checked,lang:$('#tLang').value,cat:$('#tCat').value,body:$('#tBody').value.trim()};const i=WA.tpl.findIndex(x=>x.id===t.id);i>=0?WA.tpl[i]=t:WA.tpl.push(t);tEdit=t;waSave();drawWA();toast('Template saved')};
 $('#tDel').onclick=async()=>{if(!tEdit||!await ask('Delete this template?',tEdit.label,'Delete'))return;WA.tpl=WA.tpl.filter(t=>t.id!==tEdit.id);if(WA.cfg.tplWelcome===tEdit.id)WA.cfg.tplWelcome='';if(WA.cfg.tplBill===tEdit.id)WA.cfg.tplBill='';tEdit=null;waSave();drawWA()};
 ['#waCT','#waCA'].forEach(i=>$(i).onchange=waAudNote);
 $('#waLC').onclick=async()=>{if(WA.log.length&&await ask('Clear the message log?','Only the list here is cleared. Sent messages are not affected.','Clear')){WA.log=[];waSave();drawWA()}};
 $('#waLT').onclick=async e=>{const b=e.target.closest('[data-retry]');if(!b)return;const o=WA.log.find(x=>x.id===b.dataset.retry),t=WA.tpl.find(x=>x.id===o?.tplId)||(o?.tplId==='test'?{id:'test',label:'Test (hello_world)',meta:'hello_world',lang:'en_US',body:''}:null);if(!o||!t)return toast('Template no longer exists');
- b.disabled=true;const r=await waSend(o.to,t,o.vars||{},o.trig+' (retry)');toast(r.status==='sent'?'Sent':'Still failing: '+r.err)};
+ b.disabled=true;const r=await waSend(o.to,t,o.vars||{},o.trig+' (retry)',o.billId?S.bills.find(x=>x.id===o.billId):null);toast(r.status==='sent'?'Sent':'Still failing: '+r.err)};
 $('#waCS').onclick=async()=>{const c=WA.cfg,t=WA.tpl.find(x=>x.id===$('#waCT').value),list=waAud($('#waCA').value);if(c.mode==='off')return toast('Turn on WhatsApp first');if(!t)return toast('Pick a template');if(!list.length)return toast('No members who agreed match this');
  if(c.mode==='manual'){modal(`<h3>${esc(t.label)} · ${list.length} members</h3><p class="muted">Click each one. WhatsApp opens with the message ready; press send there.</p><div style="display:grid;gap:6px;max-height:55vh;overflow:auto">${list.map((m,i)=>`<button data-x="${i}" style="display:flex;justify-content:space-between"><span>${esc(m.name||'Member')}</span><span class="muted">${esc(m.phone)}</span></button>`).join('')}</div><div class="ma"><button id="aN" class="btn-p">Done</button></div>`);
   $('#aN').onclick=closeM;$('#mbox').onclick=e=>{const b=e.target.closest('[data-x]');if(!b)return;const m=list[+b.dataset.x],v=waVars(m,null);waLogOpen(m.phone,t,v,'Offer');window.open(waLink(m.phone,t,v),'_blank');b.style.opacity=.5;b.querySelector('span').textContent='✓ '+(m.name||'Member')};return}
@@ -1052,6 +1058,42 @@ function fbWrap(fs,auth,email){
  return{email,auth,
   collection:c=>{const ref=fs.collection(c);return{...q(ref),doc:id=>{const d=ref.doc(String(id));return{set:o=>nb(d.set(JSON.parse(JSON.stringify(o)))),delete:()=>nb(d.delete())}}}},
   doc:path=>{const d=fs.doc(path);return{set:o=>nb(d.set(JSON.parse(JSON.stringify(o)))),onSnapshot:(cb,f)=>d.onSnapshot({includeMetadataChanges:true},cb,f)}}}}
+
+/* ---------- bill picture (for WhatsApp) ---------- */
+/* the restaurant logo turned solid black, for the bill picture */
+let _blackLogo;
+async function blackLogo(){if(_blackLogo!==undefined)return _blackLogo;_blackLogo=null;
+ const im=document.querySelector('img[alt^="The Queen"]');if(!im)return null;try{if(!im.complete)await new Promise((r,j)=>{im.onload=r;im.onerror=j});if(im.decode)await im.decode()}catch(e){return null}
+ const w=im.naturalWidth,h=im.naturalHeight;if(!w||!h)return null;const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');
+ g.drawImage(im,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#000';g.fillRect(0,0,w,h);return _blackLogo=c}
+async function billImage(b){const s=S.settings,m=mem(mob(b.phone));try{await document.fonts.load('30px Bungee')}catch(e){}
+ const logo=await blackLogo();
+ const W=560,P=28,K=2,MONO='"Courier New",Courier,monospace',INK='#1b1718',RED='#c4142f';
+ const render=g=>{let y=P;const F=(w,z,f=MONO)=>g.font=`${w} ${z}px ${f}`;
+  const C=(t,yy)=>{g.textAlign='center';g.fillText(t,W/2,yy);g.textAlign='left'},R=(t,yy,x=W-P)=>{g.textAlign='right';g.fillText(t,x,yy);g.textAlign='left'};
+  const wrap=(t,mw)=>{const out=[];let cur='';for(const w of String(t||'').split(/\s+/).filter(Boolean)){const tt=cur?cur+' '+w:w;if(g.measureText(tt).width>mw&&cur){out.push(cur);cur=w}else cur=tt}if(cur)out.push(cur);return out};
+  const hr=()=>{y+=14;g.strokeStyle='#9a9a9a';g.lineWidth=1;g.setLineDash([5,4]);g.beginPath();g.moveTo(P,y);g.lineTo(W-P,y);g.stroke();g.setLineDash([]);y+=4};
+  const L=(a,v,big)=>{F(big?700:400,big?24:16);y+=big?34:23;g.fillText(a,P,y);R(v,y)};
+  g.fillStyle='#fff';g.fillRect(0,0,W,20000);
+  if(logo){const lw=380,lh=lw*logo.height/logo.width;y+=6;g.drawImage(logo,(W-lw)/2,y,lw,lh);y+=lh+4}else{g.fillStyle=RED;F(400,30,'Bungee,Impact,sans-serif');for(const l of wrap(s.name,W-2*P)){y+=34;C(l,y)}}
+  g.fillStyle=INK;F(400,15);for(const t of[logo?'':s.tagline,s.address,s.phone&&'Ph: '+s.phone,s.gstin&&'GSTIN: '+s.gstin,s.fssai&&'FSSAI: '+s.fssai].filter(Boolean))for(const l of wrap(t,W-2*P)){y+=20;C(l,y)}
+  hr();F(700,18);y+=24;g.fillText('Bill: '+b.no,P,y);F(400,15);y+=21;g.fillText(`${fdate(b.date)} ${b.time||''} · ${b.type==='Online'?'Swiggy/Zomato':b.type||''}${b.table?' · '+b.table:''}`,P,y);if(b.cust){y+=21;g.fillText('Customer: '+b.cust,P,y)}
+  hr();F(700,15);y+=21;g.fillText('Item',P,y);R('Qty',y,W-P-120);R('Amount',y);
+  for(const i of b.items||[]){F(400,16);wrap(i.name,W-2*P-180).forEach((l,k)=>{y+=22;g.fillText(l,P,y);if(!k){R(String(i.qty),y,W-P-120);R((i.price*i.qty).toFixed(2),y)}});F(400,13);g.fillStyle='#6b6265';y+=18;g.fillText('@ '+(+i.price).toFixed(2),P,y);g.fillStyle=INK}
+  hr();L('Subtotal',(+b.sub).toFixed(2));if(b.disc)L('Discount'+(b.dType==='%'?` (${b.dVal}%)`:''),'-'+b.disc.toFixed(2));if(b.loyRedeem)L('Loyalty redeemed','-'+b.loyRedeem.toFixed(2));if(b.pack)L('Packing',b.pack.toFixed(2));
+  if(b.taxMode&&b.taxMode!=='none'){const inc=b.taxMode==='inclusive'?' incl.':'';L(`CGST ${b.taxRate/2}%${inc}`,(b.tax/2).toFixed(2));L(`SGST ${b.taxRate/2}%${inc}`,(b.tax/2).toFixed(2))}if(b.round)L('Round off',b.round.toFixed(2));
+  hr();g.fillStyle=RED;L('TOTAL','Rs. '+(+b.total).toFixed(2),true);g.fillStyle=INK;L('Paid by',b.pay==='Split'?Object.entries(b.parts||{}).map(([k,v])=>k+' '+v).join(' + '):b.pay==='Credit'?'Credit (unpaid)':b.pay||'');
+  if(m&&(loyOn()||b.loyEarn||b.loyRedeem)){hr();F(700,15);y+=21;C('LOYALTY · '+m.phone,y);if(b.loyEarn)L('Earned this bill',b.loyEarn.toFixed(2));L('Balance now','Rs. '+bal(m).toFixed(2))}
+  hr();F(400,15);for(const l of wrap(s.footer,W-2*P)){y+=21;C(l,y)}return y+P};
+ const H=Math.ceil(render(document.createElement('canvas').getContext('2d')));
+ const cv=document.createElement('canvas');cv.width=W*K;cv.height=H*K;const g=cv.getContext('2d');g.scale(K,K);render(g);
+ return new Promise((res,rej)=>cv.toBlob(x=>x?res(x):rej(new Error('Could not draw the bill picture')),'image/jpeg',0.88))}
+async function billImageUrl(b){if(!db?.auth)throw new Error('Bill pictures need online sync. Sign in first.');
+ if(!window.firebase?.storage)await loadJS(`https://www.gstatic.com/firebasejs/${FB_V}/firebase-storage-compat.js`);
+ const blob=await billImage(b),ref=firebase.storage().ref(`bills/${b.date||today()}/${String(b.id).replace(/[^\w-]/g,'_')}.jpg`);
+ try{await ref.put(blob,{contentType:'image/jpeg'});return await ref.getDownloadURL()}
+ catch(e){const c=e.code||'';throw new Error(c==='storage/unauthorized'?'Bill picture not allowed. Check the Storage rules in Firebase.':c==='storage/unknown'||c==='storage/bucket-not-found'||c==='storage/project-not-found'?'Firebase Storage is not turned on yet.':c==='storage/retry-limit-exceeded'?'No internet: bill picture not uploaded.':'Bill picture upload failed: '+(e.message||c))}}
+$('#tImg').onchange=e=>{$('#tImgNote').hidden=!e.target.checked};
 
 /* ---------- install as an app ---------- */
 let instEv=null;

@@ -45,6 +45,14 @@ How it works:
 - **Message log:** shows everything sent or failed, with the reason and a Retry button.
 - The access token is stored only on this PC and is **not** included in backups.
 
+### Bill as a picture (AiSensy)
+
+The **Bill with picture** template sends the bill as an image (black Queen's Kitchen logo, items, total, loyalty) with the message text under it. WhatsApp needs a web link to the picture, so the app uploads each bill picture to the restaurant's Firebase Storage first.
+
+1. **Firebase:** upgrade the project to the **Blaze** plan (needs a card; set a budget alert). Then **Storage → Get started** (production mode), open **Rules**, paste the contents of `storage.rules` and **Publish** (allow the Firestore permission it asks for).
+2. **AiSensy:** create template `bill_image` (Utility, English) with **Header: Image** and the body from **Copy for Meta / AiSensy**. When approved, create the API campaign `bill_image` and set it **Live**.
+3. **App:** WhatsApp page → *After every bill of a member* → **Bill with picture**, then **Send test**. The device must be signed in (Firebase) for pictures to upload.
+
 ## Ideas & Planner
 
 The **Planner** page (next to Settings) has two parts:

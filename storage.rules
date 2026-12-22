@@ -1,0 +1,19 @@
+rules_version = '2';
+
+// Queen's Kitchen Billing: Firebase Storage rules.
+// Paste into Firebase console -> Storage -> Rules, then Publish.
+// Only signed-in staff (listed in the Firestore "staff" collection) can upload bill pictures.
+// Staff can read back a picture to get its private download link, which the app passes
+// to AiSensy so WhatsApp can fetch it. Nobody else can read or list the files.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /bills/{day}/{file} {
+      allow get: if request.auth != null
+        && firestore.exists(/databases/(default)/documents/staff/$(request.auth.uid));
+      allow write: if request.auth != null
+        && firestore.exists(/databases/(default)/documents/staff/$(request.auth.uid))
+        && request.resource.size < 2 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+  }
+}
