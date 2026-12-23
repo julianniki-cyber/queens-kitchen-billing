@@ -53,6 +53,16 @@ The **Bill with picture** template sends the bill as an image (black Queen's Kit
 2. **AiSensy:** create template `bill_image` (Utility, English) with **Header: Image** and the body from **Copy for Meta / AiSensy**. When approved, create the API campaign `bill_image` and set it **Live**.
 3. **App:** WhatsApp page → *After every bill of a member* → **Bill with picture**, then **Send test**. The device must be signed in (Firebase) for pictures to upload.
 
+## Pre-booking
+
+The **Pre-booking** page (next to Bills) takes advance orders, for example Christmas bucket biryani.
+
+- Fill in the customer, order, quantity, date, time, pickup or delivery, total and advance. The balance is worked out for you.
+- The **booking pass** (red festive card with the black Queen's Kitchen logo) fills in live as you type. Change the heading, place line and greeting for other festivals.
+- **Save booking** keeps it in the list (synced to every signed-in device). Booking numbers go PB-001, PB-002… The list shows how many of each item are booked, so the kitchen knows what to prepare.
+- **Send on WhatsApp** copies the pass and opens the customer's chat with the details typed; paste the image and press Send (free). **Copy image** and **Download** are there too.
+- Set **Status** to Delivered when handed over, or Cancelled to keep a record without counting it.
+
 ## Ideas & Planner
 
 The **Planner** page (next to Settings) has two parts:
