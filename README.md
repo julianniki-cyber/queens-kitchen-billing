@@ -57,7 +57,7 @@ The **Bill with picture** template sends the bill as an image (black Queen's Kit
 
 The **Pre-booking** page (next to Bills) takes advance orders, for example Christmas bucket biryani.
 
-- Fill in the customer, order, quantity, date, time, pickup or delivery, total and advance. The balance is worked out for you.
+- Fill in the customer, order, quantity, date, pickup or delivery, total and advance. The balance is worked out for you.
 - The **booking pass** (red festive card with the black Queen's Kitchen logo) fills in live as you type. Change the heading, place line and greeting for other festivals.
 - **Save booking** keeps it in the list (synced to every signed-in device). Booking numbers go PB-001, PB-002… The list shows how many of each item are booked, so the kitchen knows what to prepare.
 - **Send on WhatsApp** copies the pass and opens the customer's chat with the details typed; paste the image and press Send (free). **Copy image** and **Download** are there too.
