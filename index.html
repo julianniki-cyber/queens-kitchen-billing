@@ -1060,9 +1060,13 @@ function pbPaint(cv,b,logo){const g=cv.getContext('2d'),W=928,H=1152,FF='Figtree
  // bucket
  if(pbBucket?.complete&&pbBucket.naturalWidth){const bw=150,bh=bw*pbBucket.naturalHeight/pbBucket.naturalWidth;g.drawImage(pbBucket,(W-bw)/2,y+12,bw,bh)}
  // rows
- const L=232,V=440,R=696;const row=(lab,val,yy)=>{g.fillStyle='#2b1a1b';F(500,24);g.fillText(lab,L,yy);if(val){fit(String(val),R-V,600,24);g.fillStyle='#1d1213';g.fillText(String(val),V,yy)}g.strokeStyle='#ecdcc0';g.lineWidth=1.5;g.beginPath();g.moveTo(L,yy+13);g.lineTo(R,yy+13);g.stroke()};
- let ry=522;const ord=b.order||'';const rows=[['Booking No:',b.no],['Name:',b.name],['Order:',ord],['Quantity:',b.qty?String(b.qty):''],['Date:',pbLong(b.date)],['Time:',pbTime(b.time)],['Delivery / Pickup:',b.mode||'']];
- for(const[a,v]of rows){row(a,v,ry);ry+=43}
+ const L=232,V=440,R=696;
+ const lines=(val,z=24)=>{F(600,z);const out=[];let cur='';for(const w of String(val||'').split(/\s+/).filter(Boolean)){const tt=cur?cur+' '+w:w;if(g.measureText(tt).width>R-V&&cur){out.push(cur);cur=w}else cur=tt}if(cur)out.push(cur);return out};
+ const fitLines=val=>{let z=24,ls=lines(val,z);while((ls.length>3||ls.some(l=>{F(600,z);return g.measureText(l).width>R-V}))&&z>16){z--;ls=lines(val,z)}return{ls:ls.slice(0,3),z}};
+ const row=(lab,val,yy,gap=28)=>{g.fillStyle='#2b1a1b';F(500,24);g.fillText(lab,L,yy);const{ls,z}=fitLines(val);g.fillStyle='#1d1213';F(600,z);ls.forEach((l,k)=>g.fillText(l,V,yy+k*gap));const end=yy+(Math.max(1,ls.length)-1)*gap;g.strokeStyle='#ecdcc0';g.lineWidth=1.5;g.beginPath();g.moveTo(L,end+13);g.lineTo(R,end+13);g.stroke();return Math.max(1,ls.length)};
+ const rows=[['Booking No:',b.no],['Name:',b.name],['Order:',b.order||''],['Quantity:',b.qty?String(b.qty):''],['Date:',pbLong(b.date)],['Time:',pbTime(b.time)],['Delivery / Pickup:',b.mode||'']];
+ const extra=rows.reduce((t,[,v])=>t+fitLines(v).ls.length-1,0)||0,step=Math.max(32,(301-extra*28)/7);
+ let ry=522;for(const[a,v]of rows){const n=row(a,v,ry);ry+=step+(n-1)*28}
  // dashed line
  g.strokeStyle='#8a6a5a';g.lineWidth=2;g.setLineDash([10,8]);g.beginPath();g.moveTo(tx+nr+14,nY);g.lineTo(tx+tw-nr-14,nY);g.stroke();g.setLineDash([]);
  const money=v=>'₹ '+(+v||0).toLocaleString('en-IN',{maximumFractionDigits:2});
